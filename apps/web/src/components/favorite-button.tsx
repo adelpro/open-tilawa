@@ -29,7 +29,12 @@ export default function FavoriteButton({
         className,
       )}
     >
-      <Icon name="heart" size={20} weight={active ? 'fill' : 'regular'} className={active ? 'text-ink' : 'text-muted'} />
+      <Icon
+        name="heart"
+        size={20}
+        weight={active ? 'fill' : 'regular'}
+        className={cn('fav-heart', active && 'is-active', active ? 'text-ink' : 'text-muted')}
+      />
     </button>
   );
 }

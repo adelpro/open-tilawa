@@ -34,6 +34,11 @@
   /* The one non-spectrum colour: a refusal, a destructive action, an error.
      7:1 on the page so it never has to be a background to be readable. */
   --danger: #b3261e;
+  /* Motion. One curve and one short duration for the small confirmations below.
+     The curve is the one already on the play button, so this consolidates a
+     repeated value instead of introducing a second motion system. */
+  --ease-out: cubic-bezier(0.2, 0, 0.2, 1);
+  --duration-ui: 140ms;
   color-scheme: light;
 }
 
@@ -337,7 +342,7 @@ input[type='search']::-webkit-search-decoration {
    second idea the screen did not need — the press is the feedback. */
 .play-button {
   transition:
-    transform 150ms cubic-bezier(0.2, 0, 0.2, 1),
+    transform 150ms var(--ease-out),
     background-color 120ms ease;
 }
 
@@ -474,13 +479,18 @@ input[type='search']::-webkit-search-decoration {
   cursor: grabbing;
 }
 
+/* Keyframes are decorative and freeze here. For transitions, only colour and
+   opacity survive: they tell someone their tap registered, while anything that
+   moves is out. The allowlist also catches `transition-transform` utilities, so
+   a new caret or hamburger cannot quietly reintroduce movement. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    transition-property:
+      opacity, background-color, border-color, color, fill, stroke !important;
   }
 }
 
@@ -553,6 +563,12 @@ input[type='search']::-webkit-search-decoration {
 .now-caret.is-open {
   opacity: 1;
   transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now-caret.is-open {
+    transform: none;
+  }
 }
 
 .now-reciter {
@@ -893,7 +909,7 @@ input[type='search']::-webkit-search-decoration {
 
 @media (prefers-reduced-motion: no-preference) {
   .seed-hero > * {
-    animation: seed-rise 600ms cubic-bezier(0.2, 0, 0.2, 1) both;
+    animation: seed-rise 600ms var(--ease-out) both;
   }
   .seed-hero > *:nth-child(2) {
     animation-delay: 80ms;
@@ -904,7 +920,7 @@ input[type='search']::-webkit-search-decoration {
   .seed-section {
     animation-name: seed-rise;
     animation-duration: 500ms;
-    animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+    animation-timing-function: var(--ease-out);
     animation-fill-mode: both;
     animation-timeline: view();
     animation-range: entry 0% entry 35%;
@@ -914,6 +930,59 @@ input[type='search']::-webkit-search-decoration {
 @media (prefers-reduced-motion: reduce) {
   .seed-hero > *,
   .seed-section {
+    animation: none;
+  }
+}
+
+/* ---------- micro feedback ---------- */
+
+/*
+ * Three occasional confirmations: a heart filling, a command copying, and the
+ * stream glyph changing state. Transform and opacity only, both from the tokens
+ * above, and each drops its movement under reduced motion. The fill and the fade
+ * stay there — they say "that registered" without asking the inner ear to move.
+ */
+.fav-heart {
+  transition: color var(--duration-ui) var(--ease-out);
+}
+
+@keyframes fav-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.fav-heart.is-active {
+  animation: fav-pop var(--duration-ui) var(--ease-out);
+}
+
+@keyframes feedback-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.copy-result {
+  animation: feedback-fade var(--duration-ui) var(--ease-out) both;
+}
+
+.stream-source-icon {
+  animation: feedback-fade var(--duration-ui) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fav-heart.is-active,
+  .copy-result,
+  .stream-source-icon {
     animation: none;
   }
 }

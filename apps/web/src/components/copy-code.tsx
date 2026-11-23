@@ -69,8 +69,10 @@ export default function CopyCode({
               state === 'copied' ? 'text-ink' : 'bg-ink text-invert',
             )}
           >
-            {state === 'copied' ? <Icon name="check" size={16} /> : null}
-            {state === 'idle' ? label : state === 'copied' ? copiedLabel : failedLabel}
+            <span key={state} className="copy-result inline-flex items-center gap-2">
+              {state === 'copied' ? <Icon name="check" size={16} /> : null}
+              {state === 'idle' ? label : state === 'copied' ? copiedLabel : failedLabel}
+            </span>
           </button>
           {open ? (
             <a

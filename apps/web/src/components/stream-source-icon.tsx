@@ -1,4 +1,5 @@
 import Icon, { type IconSize } from '@/components/icons';
+import { cn } from '@/utils/cn';
 import type { StreamSource } from '@/utils/stream-source';
 import { iconForSource } from '@/utils/stream-source';
 
@@ -16,5 +17,12 @@ export default function StreamSourceIcon({
   size?: IconSize;
   className?: string;
 }) {
-  return <Icon name={iconForSource(source)} size={size} className={className} />;
+  return (
+    <Icon
+      key={source}
+      name={iconForSource(source)}
+      size={size}
+      className={cn('stream-source-icon', className)}
+    />
+  );
 }
