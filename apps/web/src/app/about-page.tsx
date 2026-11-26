@@ -141,6 +141,11 @@ export default function AboutPage() {
 
           <Fold id="node" title={about.node.title}>
             <p className="mt-3 text-[1rem] leading-relaxed text-muted">{about.node.p1}</p>
+            <ul className="mt-3 space-y-2 text-[1rem] leading-relaxed text-muted">
+              {about.node.ways.map((way) => (
+                <li key={way}>{way}</li>
+              ))}
+            </ul>
             <p className="mt-3 text-[1rem] leading-relaxed text-muted">{about.node.p2}</p>
             <Link
               to={{ name: 'seed' }}

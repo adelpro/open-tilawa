@@ -207,7 +207,7 @@ const ar = {
     shapeHint: 'شكل الطيف فوق شريط التقدّم.',
     share: 'المشاركة مع المستمعين',
     shareHint:
-      'ما دامت الصفحة مفتوحة، يشارك جهازك الأجزاء التي نزّلها مع مستمعين آخرين. إيقاف المشاركة لا يغيّر الاستماع ولا التنزيل.',
+      'تتحكم في المشاركة هنا: يمكنك إيقافها متى شئت من غير أن يتأثر استماعك أو تنزيلك. وما دامت الصفحة مفتوحة، قد يشارك جهازك أجزاءً مما نزّله مع مستمعين آخرين.',
     shareOn: 'مفعّلة',
     shareOff: 'معطّلة',
     minutes: (count: number) => `${count} د`,
@@ -305,13 +305,13 @@ const ar = {
     // page opens with: the lede runs past the ~160 characters a result keeps.
     description:
       'كيف تعمل تلاوة: تنتقل التلاوات بين المستمعين أنفسهم، ويتدخّل خادم المشروع عند الحاجة، دون الحاجة إلى حساب. مجانية ومفتوحة المصدر.',
-    lede: 'استمع إلى القرآن الكريم على تلاوة. اختر القارئ والسورة، ويبدأ التشغيل في ثوانٍ على أي جهاز، دون حساب أو إعلانات.',
-    lede2: 'وتصل التلاوات إليك عبر المستمعين أنفسهم: يشارك كل جهاز ما لديه من أجزاء مع غيره، ويتدخّل خادم المشروع عند الحاجة.',
+    lede: 'استمع إلى القرآن الكريم على تلاوة. اختر القارئ والسورة، فيبدأ التشغيل في ثوانٍ على أي جهاز، دون الحاجة إلى إنشاء حساب ودون إعلانات.',
+    lede2: 'تصل التلاوات إليك عبر المستمعين أنفسهم: يشارك كل جهاز ما لديه من أجزاء مع غيره، ولا يتدخّل خادم المشروع إلا عند الحاجة.',
     how: {
       title: 'كيف يعمل تلاوة؟',
-      p1: 'بدلاً من الاعتماد على خادم واحد لتوصيل جميع التسجيلات، يستخدم تلاوة تقنية WebTorrent التي تتيح للمستمعين تبادل أجزاء التسجيل الصوتي فيما بينهم.',
-      p2: 'عندما تستمع إلى تسجيل، يمكن لجهازك استقبال أجزاء الصوت من أجهزة أخرى تستمع إلى التسجيل نفسه، كما يمكنه مشاركة الأجزاء التي استقبلها مع مستمعين آخرين.',
-      p3: 'ولا تحتاج إلى انتظار اكتمال التنزيل؛ يبدأ التشغيل بمجرد وصول الأجزاء الأولى، ويمكنك التقديم والتأخير أثناء الاستماع.',
+      p1: 'الاستماع في تلاوة بسيط: اختر القارئ والسورة وابدأ الاستماع. تعمل تقنية التورنت (WebTorrent) في الخلفية، تتيح للمستمعين تبادل أجزاء الصوت فيما بينهم بدل الاعتماد على خادم واحد.',
+      p2: 'يشارك المستمعون الصوت فيما بينهم، وإن لم ترد مشاركة الملفات، يمكنك إيقاف المشاركة من الإعدادات دون أن يؤثر ذلك على استماعك للتلاوات أو استعمالك للتطبيق.',
+      p3: 'الاستماع دون انتظار اكتمال التنزيل؛ يبدأ التشغيل بمجرد وصول الأجزاء الأولى، ويمكنك التقديم والتأخير في السورة أثناء الاستماع.',
     },
     noPeers: {
       title: 'ماذا يحدث عندما لا يتوفر مستمعون آخرون؟',
@@ -321,9 +321,9 @@ const ar = {
     },
     sync: {
       title: 'مزامنة أجهزتك',
-      p1: 'يمكنك استخدام تلاوة دون حساب أو تسجيل دخول. وإذا أردت الاحتفاظ بمفضّلتك وإعداداتك على أكثر من جهاز، يمكنك إنشاء حلقة ومزامنتها باستخدام رمز QR.',
-      p2: 'تُنشأ مفاتيح الحلقة على أجهزتك، ولا يحتفظ بها أي خادم، ولا تُخزّن منها نسخة سحابية. وتبقى إمكانية الوصول إلى بيانات الحلقة مرتبطة بوجود المفتاح على جهاز واحد على الأقل.',
-      p3: 'لذلك، إذا فقدت جميع الأجهزة التي تحتفظ بالمفتاح، فلن تتمكن من استعادة بيانات الحلقة.',
+      p1: 'لا تحتاج إلى حساب لتستمع للتلاوات. إن أحببت أن تظهر مفضّلتك وإعداداتك على جهاز ثانٍ، يمكنك إنشاء حلقة ومزامنتها برمز QR، أو نقل الرمز يدوياً إلى الأجهزة التي لا تتوفر فيها كاميرا.',
+      p2: 'تُنشأ مفاتيح الحلقة على أجهزتك، ولا يحتفظ بها خادم ولا تُخزّن منها نسخة سحابية. وتبقى بيانات الحلقة متاحة ما دام مفتاحها محفوظاً على جهاز واحد على الأقل.',
+      p3: 'احفظ المفتاح على أكثر من جهاز إن أردت نسخة احتياطية. إن فقدت جميع الأجهزة التي تحمله، لن تتمكن من استعادة بيانات الحلقة.',
       what: {
         title: 'ما الذي تتم مزامنته؟',
         items: ['المفضّلة والإعدادات.', 'سجل الاستماع.'],
@@ -355,9 +355,10 @@ const ar = {
     },
     node: {
       title: 'ساهم في إيصال التلاوات',
-      p1: 'هل لديك جهاز يعمل بنظام Linux ويمكنه البقاء متصلاً بالإنترنت؟ يمكنك تشغيل عقدة تلاوة والاحتفاظ بنسخة من مكتبة التسجيلات لمشاركتها مع المستمعين.',
-      p2: 'بهذه الطريقة، تساعد في توفير التلاوات وتقليل الاعتماد على خادم المشروع.',
-      link: 'تعرّف على طريقة تشغيل عقدة تلاوة',
+      p1: 'جهازك يشارك أثناء الاستماع بالفعل. وإن أردت المساهمة في توفير التلاوات للآخرين، فيمكنك المساهمة بثلاث طرق:',
+      ways: ['إضافة في المتصفح', 'برنامج تورنت مثل qBittorrent', 'تشغيل عقدة تلاوة على لينكس'],
+      p2: 'تُبقي هذه الطرق التلاوات متاحة للمستمعين، وتقلّل الاعتماد على خادم المشروع.',
+      link: 'تعرّف على طرق المشاركة',
     },
     closing: 'تلاوة يجعل الوصول إلى القرآن أسهل، ويمنح المستمعين فرصة لمساعدة بعضهم بعضاً في نشر التلاوات وإيصالها.',
     license: 'الخطوط المستخدمة: IBM Plex Sans Arabic، بترخيص SIL Open Font License 1.1. الإصدار',
@@ -365,15 +366,16 @@ const ar = {
   privacy: {
     title: 'الخصوصية',
     description:
-      'ما تحتفظ به تلاوة وما لا تحتفظ به: الاستماع دون حساب، ولا إعلانات ولا أدوات تتبّع، وإحصاءات الاستخدام معطّلة حتى تشغّلها.',
+      'ما نحتفظ به ولا نحتفظ به: استماع بلا حساب، بلا إعلانات ولا تتبّع. إحصاءات الاستخدام مجهولة، ولا نفعّلها إلا بموافقتك.',
     items: [
-      'الاستماع لا يتطلب منك حساباً: لا بريد ولا اسم ولا كلمة مرور.',
-      'الحلقة اختيارية: إن ربطت أجهزتك بها، زامنت الإعدادات والمفضّلة، وحفظها خادم المزامنة ما دامت موصولة.',
-      'لا إعلانات، ولا أدوات تتبّع.',
-      'إحصاءات الاستخدام معطّلة حتى تشغّلها. وإن شغّلتها، عرفنا القارئ والسورة، ومن أين جاء الصوت، وهل تعطّل التشغيل؛ ولا نعرف من أنت، ولا نحتفظ بعنوان IP. ومرّة واحدة في اليوم على الأكثر، يصلنا أنّ جهازاً فتح التطبيق، مع فئة عمر الجهاز منذ أول فتح، بلا معرّف يربط الأيام بعضها ببعض.',
-      'موضع توقّفك في كل سورة محفوظ في هذا المتصفح وحده: لا يصل إلى الحلقة، ولا ينتقل إلى أجهزتك الأخرى، ولكل جهاز موضعه. يبقى حتى تمسح بيانات الموقع، فإذا مسحتها ذهب معها.',
-      'أثناء الاستماع لا يتصل جهازك إلا بثلاثة: كتالوج القرّاء، وشبكة التورنت، وروابط MP3 إن لم يكن للقارئ ملف تورنت. والحلقة تضيف اتصالاً رابعاً بخادم المزامنة.',
-      'ما دامت الصفحة مفتوحة، يشارك جهازك الأجزاء التي نزّلها مع مستمعين آخرين. ويرى أولئك عنوان IP لجهازك، أو عنوان المرحّل إن مرّ الاتصال به. ويراه المتتبّع أيضاً، كما هو الحال مع أي عميل تورنت. وإغلاق التبويب يوقف ذلك.',
+      'تستطيع الاستماع فوراً دون الحاجة لفتح حساب: لا نطلب بريداً ولا اسماً ولا كلمة مرور.',
+      'لا تحتاج إلى معرف.',
+      'الحلقة اختيارية؛ إن أردت مزامنة مفضّلتك وإعداداتك بين أجهزتك، يمكنك إنشاء حلقة، وتبقى بياناتها على خادم المزامنة ما دامت أجهزتك موصولة.',
+      'إحصاءات الاستخدام موقوفة حتى تفعّلها بشكل مباشر، بعد تفعيلها نحتفظ بمعرف القارئ والسورة ومصدر الصوت وأخطاء التشغيل، دون الاحتفاظ بأي معلومات خاصة حول المستخدم أو عنوان IP.',
+      'موضع توقّفك في السورة محفوظ في متصفحك وحده، لا يصل إلى الحلقة ولا ينتقل إلى أجهزتك الأخرى، ويبقى حتى تمسح بيانات الموقع.',
+      'أثناء الاستماع يتصل جهازك بالكتالوج وشبكة التورنت (WebTorrent)، وبروابط MP3 إن لم يتوفر اتصال بشبكة التورنت.',
+      'عند تفعيل الحلقة، يتصل جهازك بخادم المزامنة أيضاً.',
+      'ما دمت تستمع، قد يشارك جهازك الأجزاء التي نزّلها مع مستمعين آخرين. يمكنهم رؤية عنوان IP الخاص بجهازك. وإيقاف المشاركة من الإعدادات لا يؤثر على استماعك للتلاوات.',
       'لا نبيع شيئاً، ولا نرسل شيئاً عنك إلى طرف ثالث.',
     ],
   },
@@ -693,7 +695,7 @@ const en: typeof ar = {
     shapeHint: 'The shape of the spectrum above the scrubber.',
     share: 'Sharing with listeners',
     shareHint:
-      'While the page is open, your device shares the pieces it has downloaded with other listeners. Turning it off changes neither listening nor downloading.',
+      'You are in control here: you can turn sharing off at any time without changing playback or downloads. While the page is open, your device may share pieces it has downloaded with other listeners.',
     shareOn: 'On',
     shareOff: 'Off',
     minutes: (count: number) => `${count} min`,
@@ -790,13 +792,13 @@ const en: typeof ar = {
     // page opens with: the lede runs past the ~160 characters a result keeps.
     description:
       "How Tilawah works: recitations travel between listeners, the project's server fills any gap, and no account is needed. Free and open source.",
-    lede: "Listen to the Qur'an on Tilawah. Choose a reciter, choose a surah, and playback starts within seconds on any device, with no account and no ads.",
-    lede2: "Recitations reach you through the people listening: each device shares the parts it has, and the project's own server fills in whenever a part is missing.",
+    lede: "Listen to the Qur'an on Tilawah. Choose a reciter and a surah and start listening. It takes seconds on any device, with no need to open an account and no ads.",
+    lede2: 'Recitations reach you through the listeners themselves: each device shares the pieces it has with the others, and the project server steps in only when needed.',
     how: {
       title: 'How Does Tilawah Work?',
-      p1: 'Instead of relying on a single server to deliver every audio stream, Tilawah uses WebTorrent, a technology that allows listeners to share audio segments directly with one another.',
-      p2: 'While listening to a recitation, your device can receive audio segments from other devices listening to the same recording. It can also share the segments it has already received with other listeners.',
-      p3: "You don't have to wait for the entire recording to download. Playback starts as soon as the first segments arrive, and you can seek forward or backward while listening.",
+      p1: 'Listening on Tilawah is simple: pick a reciter and a surah and start listening. The torrent technology (WebTorrent) works in the background, letting listeners exchange pieces of the recording instead of relying on one server.',
+      p2: 'Listeners share the audio between their devices. If you would rather not share files, turn sharing off in Settings; it does not change your listening or your use of the app.',
+      p3: 'You do not wait for the full download. Playback starts as soon as the first pieces arrive, and you can seek within the surah while listening.',
     },
     noPeers: {
       title: 'What Happens When No Other Listeners Are Available?',
@@ -806,9 +808,9 @@ const en: typeof ar = {
     },
     sync: {
       title: 'Sync Across Your Devices',
-      p1: 'You can use Tilawah without an account or sign-in. If you want to keep your favorites and settings in sync across multiple devices, you can create a sync circle and transfer its key using a QR code.',
-      p2: 'Circle keys are generated on your devices. They are never stored on a server, and no cloud backup is kept. Access to your circle data depends on at least one device retaining its key.',
-      p3: 'If every device holding the key is lost, your circle data cannot be recovered.',
+      p1: 'You do not need an account to listen. If you want your favourites and settings on a second device, create a ring and pair it by QR code, or copy the code by hand if no camera is available.',
+      p2: 'The ring keys are made on your devices. No server keeps them and there is no cloud copy. Your ring data stays available as long as the key exists on at least one device.',
+      p3: 'Keep the key on more than one device if you want a backup. If you lose every device holding it, you cannot recover the ring data.',
       what: {
         title: 'What Gets Synced?',
         items: ['Favorites and settings.', 'Listening history.'],
@@ -840,9 +842,10 @@ const en: typeof ar = {
     },
     node: {
       title: 'Help Keep Recitations Available',
-      p1: 'Have a Linux device that can stay connected to the internet? You can run a Tilawah node, keep a copy of the recitation library, and share it with listeners.',
-      p2: "By doing so, you help make recitations more widely available and reduce reliance on the project's server.",
-      link: 'Learn how to run a Tilawah node',
+      p1: 'Your device already shares while you listen. If you want to help make recitations available to others, there are three ways:',
+      ways: ['A browser add-on', 'A torrent app such as qBittorrent', 'A Tilawah node on Linux'],
+      p2: 'Each keeps recitations available to listeners and reduces reliance on the project’s server.',
+      link: 'Learn about the ways to share',
     },
     closing: 'Tilawah makes the Quran easier to access and gives listeners a way to help one another share its recitations.',
     license: 'Fonts: IBM Plex Sans Arabic, licensed under the SIL Open Font License 1.1. Version',
@@ -850,14 +853,16 @@ const en: typeof ar = {
   privacy: {
     title: 'Privacy',
     description:
-      'What Tilawah stores and what it does not: listening needs no account, there are no ads or trackers, and usage statistics stay off until you enable them.',
+      'What we keep and what we do not: listening needs no account, no ads and no trackers. Usage statistics are anonymous and only start with your approval.',
     items: [
-      'Listening needs no account. A ring is optional: connect your devices to one and your settings and favourites sync between them.',
-      'No ads, no trackers.',
-      'Usage statistics are off until you turn them on. If you do, we learn the reciter, the surah and where the audio came from, and when playback fails. At most once a day we also learn that a device opened the app, with the age range since its first open — and still no identifier that could link one day to the next. We do not learn who you are, and we do not keep your IP address.',
-      'Where you stopped listening stays in this browser and goes when you clear site data; whatever a ring syncs is held by the sync relay.',
-      'Three outbound calls while listening: the reciter catalogue, the torrent network (peers and web seeds), and MP3 links when a reciter has no torrent. Connecting a ring adds a fourth, to the sync relay, and only while it is connected.',
-      'While the page is open, your device shares the pieces it has with other listeners. Those peers see your IP address — or the relay’s, if the connection goes through it. The tracker sees it too, as it would for any torrent client. Closing the tab stops it.',
+      'You can start listening right away without an account. No email, no name, no password.',
+      'No identifier is needed.',
+      'A ring is optional: if you want your favourites and settings to follow you across devices, create one. Its data is held by the sync relay while your devices are connected.',
+      'Usage statistics stay off until you turn them on. Once on, we keep the reciter identifier, the surah, where the audio came from and playback errors — without keeping any personal information about the user or an IP address.',
+      'Where you stop in a surah stays in this browser alone. It does not reach your ring or your other devices, and it goes when you clear site data.',
+      'While listening, your device connects to the catalogue and the torrent network (WebTorrent), and to MP3 links when no torrent connection is available.',
+      'When a ring is enabled, your device also connects to the sync relay.',
+      'While you listen, your device may share the pieces it has downloaded with other listeners. They can see your device’s IP address. Turning sharing off in Settings does not change your listening.',
       'Nothing is sold, and nothing about you is sent to a third party.',
     ],
   },

@@ -244,7 +244,7 @@ addPage('/about', (locale, copy) => {
       fold(
         'node',
         about.node.title,
-        `<p>${escape(about.node.p1)}</p><p>${escape(about.node.p2)}</p><p><a href="${seedUrl}">${escape(about.node.link)}</a></p>`,
+        `<p>${escape(about.node.p1)}</p><ul>${about.node.ways.map((way) => `<li>${escape(way)}</li>`).join('')}</ul><p>${escape(about.node.p2)}</p><p><a href="${seedUrl}">${escape(about.node.link)}</a></p>`,
       ) +
       `<p>${escape(about.closing)}</p>`,
   };
