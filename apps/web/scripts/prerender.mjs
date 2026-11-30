@@ -37,6 +37,8 @@ import { siteManifest } from '../src/utils/site-version.ts';
 import { shellHeadTags } from './head.mjs';
 import { escapeHtml as escape } from './html.mjs';
 import { seedBody } from './seed-body.mjs';
+import { renderLlms } from './llms.mjs';
+import { staticNav } from './nav.mjs';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(WEB, 'dist');
@@ -112,6 +114,19 @@ function page({
   const structuredData = jsonLd
     ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`
     : '';
+  // The top bar's destinations, written out. The app renders its own header on mount;
+  // until then this is the only navigation a reader of raw HTML gets, and without it the
+  // home was a dead end for every crawler that does not execute JavaScript.
+  const nav = staticNav({
+    label: COPY[locale].brand,
+    items: [
+      { href: urlFor('/', locale), text: COPY[locale].routes.listen },
+      { href: urlFor('/reciters', locale), text: COPY[locale].routes.reciters },
+      { href: urlFor('/about', locale), text: COPY[locale].routes.about },
+      { href: urlFor('/privacy', locale), text: COPY[locale].routes.privacy },
+      { href: urlFor('/seed', locale), text: COPY[locale].routes.seed },
+    ].map((item) => ({ ...item, current: canonical ? item.href === url : false })),
+  });
   return `<!doctype html>
 <html lang="${locale}" dir="${DOCUMENT[locale].dir}">
   <head>
@@ -135,7 +150,7 @@ function page({
     ${assets.join('\n    ')}
   </head>
   <body>
-    <div id="root">${body ?? ''}</div>
+    <div id="root">${nav}${body ?? ''}</div>
   </body>
 </html>
 `;
@@ -282,6 +297,10 @@ addPage('/extension', (_locale, copy) => {
   return {
     title: `${page.title} - Tilawah`,
     description: page.lede,
+    // Indexable in the route table, so the build must agree with it. Without this the
+    // page shipped `noindex` and stayed out of the sitemap while the table said the
+    // opposite — the exact drift `test/prerender.test.ts` exists to catch.
+    index: indexable('extension'),
     body: `<h1>${escape(page.title)}</h1><p>${escape(page.lede)}</p><ul>${page.points
       .map((point) => `<li>${escape(point)}</li>`)
       .join('')}</ul>${stores}<p>${escape(page.note)}</p>`,
@@ -539,6 +558,27 @@ Allow: /
 
 Sitemap: ${SITE}/sitemap.xml
 `,
+);
+
+// The same roster, in the file an AI agent asks for. The engines that fetch `/about`
+// every few hours get no reading (riwaya) anywhere in the HTML's text, so this is the
+// one document that answers "who recites Warsh here?" without rendering the app.
+writeFileSync(
+  join(DIST, 'llms.txt'),
+  renderLlms({
+    site: SITE,
+    total: SURAHS.length,
+    copy: COPY,
+    releases: catalogue
+      .filter((release) => release.slug)
+      .map((release) => ({
+        slug: release.slug,
+        name: release.nameAr ?? release.name,
+        nameEn: release.name,
+        riwaya: release.riwaya,
+        surahs: surahsForRelease(release.surahs).length,
+      })),
+  }),
 );
 
 writeFileSync(
