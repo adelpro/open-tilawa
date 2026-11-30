@@ -1,5 +1,38 @@
 # Changelog
 
+## repo 1.13.46 — 2026-11-30
+
+Repository release. Web **1.13.45**, admin **1.37.3**, seeder **1.5.7**.
+
+### Added
+
+- Web serves `/llms.txt`: the roster as a machine-readable map — every reciter with the
+  reading (riwaya) beside the name, the surah count, and the source and licence facts.
+  Written by the build from the catalogue, so a new release appears in the same build
+  that writes its page.
+
+### Fixed
+
+- The prerendered documents carry the top bar's destinations (listen, reciters, about,
+  privacy, seed) as plain links. The home was an `<h1>` and one sentence: a dead end for
+  any crawler or agent that does not run JavaScript.
+- `/extension` shipped `noindex, follow` and stayed out of the sitemap although the route
+  table calls it indexable. Both now agree; the sitemap is 24 URLs.
+
+## web 1.13.45 — 2026-11-30
+
+### Added
+
+- `/llms.txt`, with the twelve reciters, their readings and their surah counts, and
+  `text/plain; charset=utf-8` from nginx at a five-minute edge TTL.
+
+### Fixed
+
+- Every prerendered page writes the header navigation, so the static HTML and the
+  rendered app offer the same four destinations.
+- `/extension` is indexable in the build as well as in the route table, and is listed in
+  the sitemap.
+
 ## repo 1.13.44 — 2026-11-19
 
 Repository release. Web **1.13.43**, admin **1.37.3**, seeder **1.5.7**.
