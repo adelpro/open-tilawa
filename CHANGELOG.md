@@ -1,5 +1,27 @@
 # Changelog
 
+## repo 1.13.47 — 2026-11-30
+
+Repository release. Web **1.13.46**, admin **1.37.3**, seeder **1.5.7**.
+
+### Fixed
+
+- The reading (riwaya) is part of the reciter page now: the title, the line under the
+  name and the description. Two editions by one reciter — Warsh and al-Douri — were the
+  same document to a crawler, title, description and body alike; they are two documents
+  now. A recording nobody classified keeps the plain sentence rather than asserting
+  "غير محدّد".
+- The tab title the app sets after hydration is the title the build writes, so a shared
+  link and a running tab agree.
+
+## web 1.13.46 — 2026-11-30
+
+### Fixed
+
+- `/reciters/<slug>` carries its reading in the `<title>`, in the line under the `<h1>`
+  and in the description. The visible page and the static HTML say the same thing.
+
+
 ## repo 1.13.46 — 2026-11-30
 
 Repository release. Web **1.13.45**, admin **1.37.3**, seeder **1.5.7**.
