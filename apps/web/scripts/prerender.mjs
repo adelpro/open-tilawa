@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ROUTE_TABLE, alternatesFor, parse, surahSlug, toUrl } from '../src/routes.ts';
 import { pageTitle } from '../src/utils/page-title.ts';
-import { riwayaLabel } from '../src/utils/riwaya.ts';
+import { riwayaLabel, riwayaOf } from '../src/utils/riwaya.ts';
 import { sortByArabicName } from '../src/utils/reciter-order.ts';
 import { surahName } from '../src/utils/surah-name.ts';
 import { surahsForRelease } from '../src/utils/release-surahs.ts';
@@ -412,10 +412,14 @@ for (const release of catalogue) {
     // A partial release's page is its shelf: only the surahs the torrent carries.
     // `file_count` says how many, the manifest says which.
     const carried = surahsForRelease(release.surahs);
+    // The reading, or null when nobody classified it. It carries the difference
+    // between two editions by one reciter: without it these pages were the same
+    // document to a crawler, title, description and body alike.
+    const reading = riwayaOf(release.riwaya);
     const lede =
       carried.length < SURAHS.length
-        ? copy.reciterPage.ledePartial(name, carried.length)
-        : copy.reciterPage.lede(name);
+        ? copy.reciterPage.ledePartial(name, carried.length, reading)
+        : copy.reciterPage.lede(name, reading);
     const rows = carried.map(
       (surah) =>
         `<li><a href="${toUrl(
@@ -429,7 +433,9 @@ for (const release of catalogue) {
         )}">${surah.id}. ${escape(surahName(surah.id, locale))}</a></li>`,
     ).join('');
     return {
-      title: `${name} - Tilawah`,
+      // Presentation, not identity: the name stays the name, and the reading is the
+      // column beside it — the same rule the roster anchor follows.
+      title: reading ? `${name} - ${reading} - Tilawah` : `${name} - Tilawah`,
       description: lede,
       index: indexable('reciter'),
       // The English page translates the chrome, not the reciter's name and not the
@@ -474,6 +480,13 @@ for (const release of catalogue) {
       ),
       body:
         `<h1>${escape(name)}</h1>` +
+        // The line the app renders under the heading, so the static page and the
+        // hydrated one say the same thing about which reading this is.
+        (reading
+          ? `<p>${escape(reading)} · ${escape(
+              carried.length < SURAHS.length ? copy.sheets.partial : copy.sheets.complete,
+            )}</p>`
+          : '') +
         `<p>${escape(lede)}</p><ul>${rows}</ul>`,
     };
   });

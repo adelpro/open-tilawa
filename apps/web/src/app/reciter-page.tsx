@@ -8,7 +8,7 @@ import { useReciters } from '@/hooks/use-reciters';
 import { surahSlug } from '@/routes';
 import { reciterName } from '@/utils/reciter-name';
 import { surahsForRelease } from '@/utils/release-surahs';
-import { riwayaLabel } from '@/utils/riwaya';
+import { riwayaOf } from '@/utils/riwaya';
 import { surahName } from '@/utils/surah-name';
 
 /**
@@ -28,18 +28,23 @@ export default function ReciterPage({ slug }: { slug: string }) {
 
   const reciter = reciters.find((candidate) => candidate.slug === slug);
   const name = reciter ? reciterName(reciter, locale) : slug;
+  // The reading is the thing that tells two editions by one reciter apart, so it
+  // travels with the name everywhere this page states it: the tab, the line under
+  // the heading, and the sentence. Null when nobody classified the recording.
+  const reading = riwayaOf(reciter?.riwaya);
   // The page is the shelf for this release: a partial release's shelf holds only
   // the surahs it carries. Unknown (null) stays the whole book.
   const rows = surahsForRelease(reciter?.surahs);
   const partial = rows.length < SURAHS.length;
 
   /**
-   * The tab names the reciter, and the player's own title logic steps aside for this
-   * route — the name lives in the catalogue, not in the route.
+   * The tab names the reciter and the reading, and the player's own title logic steps
+   * aside for this route — the name lives in the catalogue, not in the route. It must
+   * match the title the prerender writes, or a hydrated tab and a shared link disagree.
    */
   useEffect(() => {
-    if (reciter) document.title = `${name} - Tilawah`;
-  }, [reciter, name]);
+    if (reciter) document.title = reading ? `${name} - ${reading} - Tilawah` : `${name} - Tilawah`;
+  }, [reciter, name, reading]);
 
   return (
     <main className="page-screen">
@@ -56,14 +61,14 @@ export default function ReciterPage({ slug }: { slug: string }) {
           {name}
         </h1>
 
-        {reciter ? (
+        {reciter && reading ? (
           <p className="mt-2 text-[0.875rem] text-muted">
-            {riwayaLabel(reciter.riwaya)} · {reciter.complet ? t.sheets.complete : t.sheets.partial}
+            {reading} · {reciter.complet ? t.sheets.complete : t.sheets.partial}
           </p>
         ) : null}
 
         <p className="mt-6 text-[1rem] leading-relaxed text-ink">
-          {partial ? copy.ledePartial(name, rows.length) : copy.lede(name)}
+          {partial ? copy.ledePartial(name, rows.length, reading) : copy.lede(name, reading)}
         </p>
 
         {error && reciters.length === 0 ? (

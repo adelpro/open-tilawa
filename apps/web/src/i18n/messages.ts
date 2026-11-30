@@ -83,10 +83,21 @@ const ar = {
     lede: 'هؤلاء هم القرّاء المنشورون في تلاوة، ولكل واحد منهم تلاوة كاملة. اختر قارئًا، ثم اختر السورة التي تريد سماعها.',
   },
   reciterPage: {
-    lede: (name: string) => `استمع إلى سور القرآن كلها بصوت ${name}.`,
+    /**
+     * The sentence names the reading, because the reading is what tells two editions
+     * by one reciter apart: with only the name, `saber-…-warsh` and `saber-…-douri`
+     * were the same document to a crawler. A release nobody classified keeps the
+     * plain sentence — an unknown reading is an absence, never "غير محدّد".
+     */
+    lede: (name: string, riwaya: string | null) =>
+      riwaya
+        ? `استمع إلى سور القرآن كلها بصوت ${name} برواية ${riwaya}.`
+        : `استمع إلى سور القرآن كلها بصوت ${name}.`,
     /** A partial release: say how many, never "all". */
-    ledePartial: (name: string, count: number) =>
-      `استمع إلى ${surahCountLabel(count)} من القرآن بصوت ${name}.`,
+    ledePartial: (name: string, count: number, riwaya: string | null) =>
+      riwaya
+        ? `استمع إلى ${surahCountLabel(count)} من القرآن بصوت ${name} برواية ${riwaya}.`
+        : `استمع إلى ${surahCountLabel(count)} من القرآن بصوت ${name}.`,
   },
   account: {
     title: 'الحساب',
@@ -570,9 +581,14 @@ const en: typeof ar = {
     lede: 'These are the reciters published in Tilawah, each with a complete recitation. Pick a reciter, then the surah you want to hear.',
   },
   reciterPage: {
-    lede: (name: string) => `Listen to every surah of the Quran in the voice of ${name}.`,
-    ledePartial: (name: string, count: number) =>
-      `Listen to ${count} ${count === 1 ? 'surah' : 'surahs'} of the Quran in the voice of ${name}.`,
+    lede: (name: string, riwaya: string | null) =>
+      riwaya
+        ? `Listen to every surah of the Quran in the voice of ${name} (${riwaya}).`
+        : `Listen to every surah of the Quran in the voice of ${name}.`,
+    ledePartial: (name: string, count: number, riwaya: string | null) =>
+      riwaya
+        ? `Listen to ${count} ${count === 1 ? 'surah' : 'surahs'} of the Quran in the voice of ${name} (${riwaya}).`
+        : `Listen to ${count} ${count === 1 ? 'surah' : 'surahs'} of the Quran in the voice of ${name}.`,
   },
   account: {
     title: 'Account',

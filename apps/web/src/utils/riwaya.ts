@@ -21,3 +21,16 @@ export function riwayaLabel(riwaya: string | undefined): string {
   const key = (riwaya ?? '').trim().toLowerCase();
   return NAMES[key] ?? (riwaya?.trim() || 'غير محدّد');
 }
+
+/**
+ * The reading, or null when nobody classified the recording.
+ *
+ * A sentence must not say "برواية غير محدّد": an unknown reading is an absence, and
+ * the page leaves it out rather than asserting one. The label still exists for a
+ * list column that has to print something.
+ */
+export function riwayaOf(riwaya: string | undefined): string | null {
+  const key = (riwaya ?? '').trim().toLowerCase();
+  return key && key !== 'unknown' ? riwayaLabel(riwaya) : null;
+}
+
