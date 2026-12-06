@@ -76,6 +76,7 @@ describe('crawler files', () => {
   it('writes robots.txt that retires the app and names no sitemap', () => {
     const robots = readFileSync(join(dist, 'robots.txt'), 'utf-8');
     assert.match(robots, /^User-agent: \*$/m);
+    assert.match(robots, /^Allow: \/api\/public\/$/m);
     assert.match(robots, /^Disallow: \/console$/m);
     assert.match(robots, /^Disallow: \/api\/$/m);
     // A sitemap is an invitation; this host is noindex, so it must not have one.

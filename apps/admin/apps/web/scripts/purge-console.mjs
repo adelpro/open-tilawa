@@ -50,7 +50,7 @@ export const SCREENS = [
 export function consoleUrls(site = CONSOLE, here = HERE) {
   const data = JSON.parse(readFileSync(join(here, '..', 'seo', 'pages.json'), 'utf-8'));
   const pages = (data.pages ?? []).map((page) => page.path).filter(Boolean);
-  return [...new Set(['/', ...pages, ...SCREENS])].map((path) => `${site}${path}`);
+  return [...new Set(['/', '/robots.txt', ...pages, ...SCREENS])].map((path) => `${site}${path}`);
 }
 
 /** The API takes thirty files per call. */

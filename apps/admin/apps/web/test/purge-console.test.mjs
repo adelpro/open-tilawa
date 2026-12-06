@@ -29,6 +29,7 @@ describe('consoleUrls', () => {
   it('covers the shell, the prerendered pages and every screen', () => {
     const urls = consoleUrls('https://console.example');
     assert.ok(urls.includes('https://console.example/'));
+    assert.ok(urls.includes('https://console.example/robots.txt'));
     for (const path of ['/about', '/privacy', '/terms']) {
       assert.ok(urls.includes(`https://console.example${path}`), path);
     }

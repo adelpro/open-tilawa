@@ -200,7 +200,12 @@ writeFileSync(
 # X-Robots-Tag: noindex, nofollow (apps/admin/edge) and every page says the same in
 # meta robots. The HTML is deliberately left crawlable: a blanket Disallow would
 # hide the noindex from a crawler and the stale search result would stay.
+# \`/api/public/\` stays crawlable because tilawah.cc fetches the public reciter
+# catalogue from this host during client hydration; blocking it makes Googlebot
+# render the error state (Soft 404) and drop every reciter link. Every response
+# still carries X-Robots-Tag: noindex, nofollow so the JSON itself is never indexed.
 User-agent: *
+Allow: /api/public/
 Disallow: /console
 Disallow: /api/
 Disallow: /mcp
