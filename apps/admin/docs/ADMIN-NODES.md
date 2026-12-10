@@ -63,11 +63,16 @@ must be the origin the browser reaches, not the API's internal service name.
 
 Public registration is closed, by password and by provider alike: neither
 `/auth/local/signup` nor a provider callback creates an account. An
-administrator creates it from **Admin → Users**, and the person then connects
-the provider from **Account → Profile → Sign-in methods**. Two further rules
-the API enforces: an existing account is never merged by email — the person
-signs in with their password and links from Account — and a 2FA-enabled
-account still answers the code on a device it does not know.
+administrator creates it from **Admin → Users** (the console's Add user form,
+or `POST /api/admin/users`), and the person then connects the provider from
+**Account → Profile → Sign-in methods**. Two further rules the API enforces:
+an existing account is never merged by email — the person signs in with their
+password and links from Account — and a 2FA-enabled account still answers the
+code on a device it does not know. Ownership moves the same way: the Owner
+transfers it from the Super admin console (or
+`POST /api/admin/users/:id/transfer-ownership`) to an existing super_admin,
+after which the former Owner is a plain super_admin and may delete their own
+account.
 
 After adding the values: `docker compose up -d --build admin-api` (and
 `admin-web` once, for the buttons).

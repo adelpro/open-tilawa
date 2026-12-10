@@ -112,6 +112,17 @@ Repository release. Web **1.13.41**, admin **1.37.3**, seeder **1.5.7**.
 - Dedicated restricted SFTP key on pharmacyserver; runbook in
   `docs/ops/sftp-backup-account.md`.
 
+## admin 1.39.0 — 2026-12-10
+
+### Added
+
+- The Admin console can create accounts (Add user form posting to the
+  operator-only endpoint, roles limited to what the signed-in account may
+  create), change any role from a dialog (appointing a super_admin stays
+  Owner-only), and transfer ownership to another super_admin — the exit the
+  Owner's delete refusal always promised. Role and delete row actions now
+  mirror the API: super_admins see them, not only the Owner.
+
 ## admin 1.38.0 — 2026-12-10
 
 ### Changed

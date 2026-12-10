@@ -2491,6 +2491,30 @@
         ]
       }
     },
+    "/api/admin/users/{id}/transfer-ownership": {
+      "post": {
+        "operationId": "AdminController_transferOwnership",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Transfer ownership to another super_admin (Owner only, audited)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/admin/audit": {
       "get": {
         "operationId": "AdminController_audit",
@@ -2591,7 +2615,7 @@
   "info": {
     "title": "Tilawa Admin API",
     "description": "",
-    "version": "1.38.0",
+    "version": "1.39.0",
     "contact": {}
   },
   "tags": [],

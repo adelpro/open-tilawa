@@ -71,7 +71,8 @@ export class SetupService implements OnModuleInit {
   setupRequired(): boolean {
     // Both conditions matter. An Owner means the instance is claimed; an active
     // super_admin without an Owner is a pre-migration or repaired database, and
-    // must not be claimable by a stranger — the CLI `owner:set` path fixes it.
+    // must not be claimable by a stranger — `UsersRepository.setOwner` from the
+    // host fixes it.
     return !this.users.hasOwner() && this.usersRepo.countActiveByRole('super_admin') === 0;
   }
 

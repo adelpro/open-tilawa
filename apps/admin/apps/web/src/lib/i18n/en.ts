@@ -1102,7 +1102,7 @@ export const en = {
   'account.devices.deleteCurrentConfirm': 'Delete this device? You will be signed out.',
   'account.owner': 'Owner',
   'account.owner.deleteHint':
-    'The owner account cannot be deleted — it is the instance itself. Delete or demote the other accounts instead.',
+    'The owner account cannot be deleted. Transfer ownership from the Super admin console first, then delete this account here.',
   'account.delete.title': 'Delete this account',
   'account.delete.body':
     'Every profile, key and audit row goes with it. This cannot be undone, and there is no export afterwards.',
@@ -1141,6 +1141,15 @@ export const en = {
   'admin.disable': 'Disable',
   'admin.enable': 'Enable',
   'admin.roleConfirm': 'Change {email} to {role}? The change takes effect immediately.',
+  'admin.addUser': 'Add user',
+  'admin.create.body':
+    'The account is active immediately. Leave the password empty and they will set one from a reset link.',
+  'admin.create.passwordHint': 'Optional, at least 8 characters.',
+  'admin.changeRole': 'Change role',
+  'admin.transferOwnership': 'Transfer ownership',
+  'admin.transfer.title': 'Transfer ownership to {email}?',
+  'admin.transfer.body':
+    '{email} becomes the Owner — the one super admin who can appoint other super admins. You remain a super admin, and can then delete your own account from Account settings.',
   'admin.refused': 'That action was refused.',
   'admin.loadFailed': 'Could not load users.',
   'admin.recent': 'Recent admin and account actions',
@@ -1149,8 +1158,6 @@ export const en = {
   'super.title': 'Super admin',
   'super.lede':
     'Roles, deletion and platform health. The last active super admin cannot be demoted, disabled or deleted.',
-  'super.makeAdmin': 'Make admin',
-  'super.makeUser': 'Make user',
   'super.deleteTitle': 'Delete {email}',
   'super.deleteBody': 'Their sessions and audit rows go with the account. This cannot be undone.',
   'super.deleteConfirmLabel': 'Type {email} to confirm',

@@ -7,7 +7,7 @@ import { useSession } from '../lib/session';
 import type { AdminUser, AuditEntry } from '../lib/types';
 import { Button } from '../components/Button';
 import { Field, Input } from '../components/Field';
-import { SearchField } from '../components/fields';
+import { EmailField, NameField, PasswordField, SearchField } from '../components/fields';
 import { Chip, Notice } from '../components/Chip';
 import { Modal } from '../components/Modal';
 import { Panel } from '../components/Panel';
@@ -43,7 +43,7 @@ const STATUS_KEY = {
  */
 export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
   const { t, locale } = useI18n();
-  const { user: currentUser } = useSession();
+  const { user: currentUser, refresh } = useSession();
   const [tab, setTabState] = useState<Tab>(() =>
     readTab('admin-console', ['users', 'audit'], 'users'),
   );
@@ -61,10 +61,17 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingRole, setPendingRole] = useState<{
     entry: AdminUser;
-    role: 'admin' | 'user';
+    role: AdminUser['role'];
   } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AdminUser | null>(null);
   const [typed, setTyped] = useState('');
+  const [pendingTransfer, setPendingTransfer] = useState<AdminUser | null>(null);
+  const [transferTyped, setTransferTyped] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState<AdminUser['role']>('user');
 
   const load = useCallback(async () => {
     setError(null);
@@ -147,6 +154,64 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
     }
   };
 
+  const applyTransfer = async (): Promise<void> => {
+    if (!pendingTransfer || transferTyped !== pendingTransfer.email) return;
+    const ok = await act(
+      `transfer-${pendingTransfer.id}`,
+      `/admin/users/${pendingTransfer.id}/transfer-ownership`,
+      'POST',
+    );
+    if (ok) {
+      setPendingTransfer(null);
+      setTransferTyped('');
+      // The session payload still calls this account the Owner; refetch it so
+      // the header chip and the buttons follow the transfer.
+      void refresh();
+    }
+  };
+
+  /** Roles the signed-in account may create: admins make users, super admins
+   *  admins too, and only the Owner makes super admins — the API's own rule. */
+  const createRoles: AdminUser['role'][] =
+    currentUser?.isOwner === true
+      ? ['user', 'admin', 'super_admin']
+      : isSuper
+        ? ['user', 'admin']
+        : ['user'];
+
+  /** Roles this account may move someone between: appointing a super_admin
+   *  is the Owner's alone, in the API and therefore here. */
+  const assignableRoles: AdminUser['role'][] =
+    currentUser?.isOwner === true ? ['user', 'admin', 'super_admin'] : ['user', 'admin'];
+
+  const submitCreate = async (event: { preventDefault: () => void }): Promise<void> => {
+    event.preventDefault();
+    setError(null);
+    setBusy('create-user');
+    try {
+      await api('/admin/users', {
+        method: 'POST',
+        body: {
+          name: newName,
+          email: newEmail,
+          ...(newPassword ? { password: newPassword } : {}),
+          role: newRole,
+        },
+      });
+      setCreating(false);
+      setNewName('');
+      setNewEmail('');
+      setNewPassword('');
+      setNewRole('user');
+      setMessage(t('admin.saved'));
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t('admin.refused'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const tabs: { id: Tab; label: string }[] = [
     { id: 'users', label: t('admin.tab.users') },
     { id: 'audit', label: t('admin.tab.audit') },
@@ -220,6 +285,14 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
               <Button variant="secondary" onClick={() => void load()}>
                 {t('admin.refresh')}
               </Button>
+              <Button
+                onClick={() => {
+                  setError(null);
+                  setCreating(true);
+                }}
+              >
+                {t('admin.addUser')}
+              </Button>
               {visibleUsers ? (
                 <span className="fine-print">
                   {t('admin.count', { count: visibleUsers.length })}
@@ -252,6 +325,19 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                       const protectedEntry =
                         entry.isOwner || (!iAmOwner && entry.role === 'super_admin');
                       const canModerate = iAmOwner || entry.role === 'user';
+                      // The API decides who may act; the row buttons mirror it:
+                      // any super_admin changes user/admin roles, only the
+                      // Owner touches a super_admin's role or takes ownership.
+                      const canChangeRole =
+                        isSuper &&
+                        !self &&
+                        !entry.isOwner &&
+                        (iAmOwner || entry.role !== 'super_admin');
+                      const canTransfer =
+                        iAmOwner &&
+                        !self &&
+                        entry.role === 'super_admin' &&
+                        entry.status === 'active';
                       return (
                         <tr key={entry.id}>
                           <td data-label={t('common.name')}>
@@ -274,7 +360,7 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                           </td>
                           <td className="num" data-label={t('admin.actions')}>
                             <span className="row__actions">
-                              {iAmOwner && !protectedEntry && entry.role !== 'super_admin' ? (
+                              {canChangeRole ? (
                                 <Button
                                   variant="tertiary"
                                   small
@@ -282,13 +368,16 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                                     setError(null);
                                     setPendingRole({
                                       entry,
-                                      role: entry.role === 'user' ? 'admin' : 'user',
+                                      role:
+                                        entry.role === 'user'
+                                          ? 'admin'
+                                          : entry.role === 'admin'
+                                            ? 'user'
+                                            : 'admin',
                                     });
                                   }}
                                 >
-                                  {entry.role === 'user'
-                                    ? t('super.makeAdmin')
-                                    : t('super.makeUser')}
+                                  {t('admin.changeRole')}
                                 </Button>
                               ) : null}
                               {!self && !protectedEntry && canModerate ? (
@@ -303,7 +392,7 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                                     : t('admin.enable')}
                                 </Button>
                               ) : null}
-                              {iAmOwner && !self && !protectedEntry ? (
+                              {isSuper && !self && !protectedEntry ? (
                                 <Button
                                   variant="tertiary"
                                   small
@@ -314,6 +403,19 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                                   }}
                                 >
                                   {t('common.delete')}
+                                </Button>
+                              ) : null}
+                              {canTransfer ? (
+                                <Button
+                                  variant="tertiary"
+                                  small
+                                  onClick={() => {
+                                    setError(null);
+                                    setTransferTyped('');
+                                    setPendingTransfer(entry);
+                                  }}
+                                >
+                                  {t('admin.transferOwnership')}
                                 </Button>
                               ) : null}
                             </span>
@@ -377,6 +479,27 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                 role: pendingRole.role,
               })}
             </p>
+            <Field label={t('admin.role')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className="field__select"
+                  value={pendingRole.role}
+                  onChange={(event) =>
+                    setPendingRole({
+                      ...pendingRole,
+                      role: event.target.value as AdminUser['role'],
+                    })
+                  }
+                >
+                  {assignableRoles.map((role) => (
+                    <option key={role} value={role}>
+                      {t(ROLE_KEY[role])}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             {error ? <Notice tone="bad">{error}</Notice> : null}
             <div className="cluster cluster--end">
               <Button variant="secondary" onClick={() => setPendingRole(null)}>
@@ -384,9 +507,10 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
               </Button>
               <Button
                 busy={busy === `role-${pendingRole.entry.id}`}
+                disabled={pendingRole.role === pendingRole.entry.role}
                 onClick={() => void applyRole()}
               >
-                {pendingRole.role === 'admin' ? t('super.makeAdmin') : t('super.makeUser')}
+                {t('common.save')}
               </Button>
             </div>
           </div>
@@ -432,6 +556,99 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
               </Button>
             </div>
           </div>
+        </Modal>
+      ) : null}
+
+      {pendingTransfer ? (
+        <Modal
+          title={t('admin.transfer.title', { email: pendingTransfer.email })}
+          onClose={() => {
+            setPendingTransfer(null);
+            setTransferTyped('');
+          }}
+        >
+          <div className="stack">
+            <p className="body">{t('admin.transfer.body', { email: pendingTransfer.email })}</p>
+            {error ? <Notice tone="bad">{error}</Notice> : null}
+            <Field label={t('super.deleteConfirmLabel', { email: pendingTransfer.email })}>
+              {(id) => (
+                <Input
+                  id={id}
+                  name="confirm-email"
+                  autoComplete="off"
+                  value={transferTyped}
+                  onChange={(event) => setTransferTyped(event.target.value)}
+                />
+              )}
+            </Field>
+            <div className="cluster cluster--end">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setPendingTransfer(null);
+                  setTransferTyped('');
+                }}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={transferTyped !== pendingTransfer.email}
+                busy={busy === `transfer-${pendingTransfer.id}`}
+                onClick={() => void applyTransfer()}
+              >
+                {t('admin.transferOwnership')}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+
+      {creating ? (
+        <Modal title={t('admin.addUser')} onClose={() => setCreating(false)}>
+          <form className="stack" onSubmit={(event) => void submitCreate(event)}>
+            <p className="body muted">{t('admin.create.body')}</p>
+            {error ? <Notice tone="bad">{error}</Notice> : null}
+            <NameField label={t('common.name')} value={newName} onChange={setNewName} required />
+            <EmailField
+              label={t('common.email')}
+              value={newEmail}
+              onChange={setNewEmail}
+              required
+            />
+            <PasswordField
+              label={t('common.password')}
+              hint={t('admin.create.passwordHint')}
+              value={newPassword}
+              onChange={setNewPassword}
+              autoComplete="new-password"
+              minLength={8}
+            />
+            <Field label={t('admin.role')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className="field__select"
+                  value={newRole}
+                  onChange={(event) => setNewRole(event.target.value as AdminUser['role'])}
+                >
+                  {createRoles.map((role) => (
+                    <option key={role} value={role}>
+                      {t(ROLE_KEY[role])}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <div className="cluster cluster--end">
+              <Button variant="secondary" type="button" onClick={() => setCreating(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" busy={busy === 'create-user'}>
+                {t('admin.addUser')}
+              </Button>
+            </div>
+          </form>
         </Modal>
       ) : null}
     </div>

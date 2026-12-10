@@ -268,6 +268,40 @@ export class AdminService {
     return this.toPublic(updated);
   }
 
+  /**
+   * Move the Owner flag to another super_admin. The recipient must already be
+   * an active super_admin — appointing one is its own audited act, and this
+   * transfer must never silently promote. Afterwards the former Owner is a
+   * plain super_admin and may delete their own account like anyone else.
+   */
+  async transferOwnership(actor: AdminActor, targetId: number): Promise<PublicUser> {
+    const target = this.requireUser(targetId);
+    const fresh = this.assertActor(actor);
+    if (!fresh.isOwner) {
+      throw new ForbiddenException('Only the Owner can transfer ownership');
+    }
+    if (actor.id === target.id) {
+      throw new BadRequestException('You are already the Owner');
+    }
+    if (target.role !== 'super_admin') {
+      throw new BadRequestException('The new Owner must be a super_admin first');
+    }
+    if (target.status !== 'active') {
+      throw new BadRequestException('The new Owner must be an active account');
+    }
+
+    const updated = this.users.setOwner(target.id);
+    this.audit.record({
+      actorId: actor.id,
+      userId: target.id,
+      action: 'admin:owner_transfer',
+      target: target.email,
+      before: { role: target.role, isOwner: false },
+      after: { role: updated.role, isOwner: true },
+    });
+    return this.toPublic(updated);
+  }
+
   async deleteUser(actor: AdminActor, targetId: number): Promise<{ deleted: true }> {
     const target = this.requireUser(targetId);
     const fresh = this.assertActor(actor);

@@ -102,6 +102,17 @@ export class AdminController {
   }
 
   @Roles('super_admin')
+  @Post('users/:id/transfer-ownership')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Transfer ownership to another super_admin (Owner only, audited)' })
+  transferOwnership(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<PublicUser> {
+    return this.admin.transferOwnership(this.actorOf(currentUser), id);
+  }
+
+  @Roles('super_admin')
   @Delete('users/:id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a user and everything they own (super_admin only)' })
