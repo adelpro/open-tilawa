@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { TrustedDevicesService } from '@/trusted-devices/trusted-devices.service';
 import { TempLinksService } from '@/temp-links/temp-links.service';
 import { AuthenticatedUser } from './types/authenticatedUser.type';
@@ -36,10 +30,10 @@ import { TokenPayload } from '@/tokens/types/TokenPayload';
  *    the session row, then answered 403 — so the "unactivated" user held a
  *    cookie the JWT strategy accepted, and activation was optional in practice.
  *    The check now runs before any token exists.
- * 3. **Signup sends the activation mail.** Upstream created the account and
- *    threw 403 for the caller; nothing was ever sent. Signup now creates the
- *    account inactive, mails the link, and returns 201 — and if the mail cannot
- *    be sent the row is removed again, so no unreachable accounts accumulate.
+ * 3. **Public signup is closed.** Upstream let anyone register; this console
+ *    is an operator surface, so accounts are created by an administrator from
+ *    the console instead. The activation mail survives only for inactive rows
+ *    that already exist (resend below).
  * 4. **Activation no longer needs a session.** It reads the emailed token, so it
  *    can be public: requiring a cookie would mean the one account that needs it
  *    cannot authenticate.
@@ -172,34 +166,18 @@ export class AuthService {
   }
 
   /**
-   * Creates the account inactive and mails the activation link. Returns no
-   * token: the session starts at activation, which is also the first moment the
-   * account is usable.
+   * Closed. The route stays mounted so a stale client gets a structured 403
+   * instead of a 404, but no public path creates an account any more:
+   * administrators create accounts from the console, and `UsersService.create`
+   * refuses every other caller as a backstop.
    */
-  async signupLocal(signup: SignupUserDTO): Promise<{ id: number; email: string; name: string }> {
-    // The claim gate comes first: an unclaimed instance must not answer
-    // "already registered" and must not accumulate unowned accounts.
+  async signupLocal(_signup: SignupUserDTO): Promise<{ id: number; email: string; name: string }> {
+    // The claim gate still answers first while the instance is unclaimed, so
+    // setup keeps its own 503 instead of the registration-closed message.
     this.userService.assertClaimed();
-    const { email, password, name } = signup.user;
-    const existing = await this.userService.getUserByEmail(email);
-    if (existing) {
-      // Signup cannot be generic the way sign-in is — the caller must know the
-      // address is taken — but it says nothing about the account behind it.
-      throw new BadRequestException('This email is already registered');
-    }
-
-    const user = await this.userService.create({ email, password, name });
-    try {
-      await this.mailerService.sendActivationEmail(user);
-    } catch (err) {
-      // No activation mail means an account nobody can reach. Remove it so the
-      // address stays usable, then surface the real cause (503 or 502).
-      this.userService.delete(user.id).catch(() => undefined);
-      this.logger.error(`signup rollback for ${email}: ${(err as Error).message}`);
-      throw err;
-    }
-
-    return { id: user.id, email: user.email, name: user.name };
+    throw new ForbiddenException(
+      'Registration is closed. Accounts are created by an administrator.',
+    );
   }
 
   /** Public: the emailed token is the credential, not a cookie. */

@@ -125,12 +125,18 @@ export class AdminService {
       throw new BadRequestException('This email is already registered');
     }
 
-    const withRole = await this.usersService.create({
-      name: input.name,
-      email: input.email,
-      password: input.password,
-      role: requested,
-    });
+    // Operator-created accounts sign in at once: public signup (and its
+    // activation mail) is closed, so nothing else would ever activate this row.
+    const withRole = await this.usersService.create(
+      {
+        name: input.name,
+        email: input.email,
+        password: input.password,
+        role: requested,
+        isActivated: true,
+      },
+      { operatorCreated: true },
+    );
 
     this.audit.record({
       actorId: actor.id,

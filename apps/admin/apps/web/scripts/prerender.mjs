@@ -146,9 +146,17 @@ function body(copy) {
           </ol>
         </section>`
     : '';
-  const cta = copy.cta
-    ? `<p class="cluster"><a class="btn btn--primary" href="/console/signup">${escape(copy.cta)}</a><a class="btn btn--tertiary" href="/console/signin">${escape(copy.secondary)}</a></p>`
-    : '';
+  // Public registration is closed, so no page carries a signup button. The
+  // sign-in button is the primary action whenever a page offers one at all.
+  const ctaButtons = [
+    copy.cta ? `<a class="btn btn--primary" href="/console/signup">${escape(copy.cta)}</a>` : '',
+    copy.secondary
+      ? `<a class="btn ${copy.cta ? 'btn--tertiary' : 'btn--primary'}" href="/console/signin">${escape(copy.secondary)}</a>`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('');
+  const cta = ctaButtons ? `<p class="cluster">${ctaButtons}</p>` : '';
   const note = copy.note ? `<p class="fine-print">${escape(copy.note)}</p>` : '';
 
   return `<div id="root">

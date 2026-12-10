@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { hash as argonHash } from '@node-rs/argon2';
 import { InstanceNotClaimedError, UsersRepository, type Role, type User } from '@tilawa-admin/core';
 import { argonConfig } from '@/config/argon.config';
@@ -37,8 +42,17 @@ export class UsersService {
       /** Setup and the break-glass CLI are the only legitimate callers. */
       isOwner?: boolean;
     },
-    options: { allowUnclaimed?: boolean } = {},
+    options: { allowUnclaimed?: boolean; operatorCreated?: boolean } = {},
   ): Promise<User> {
+    // Public registration is closed. The legitimate creation paths are an
+    // authenticated operator (AdminService.createUser, audited), setup and
+    // break-glass through the repository, and trusted fixtures
+    // (allowUnclaimed). A public caller must never reach the insert.
+    if (!options.operatorCreated && !options.allowUnclaimed) {
+      throw new ForbiddenException(
+        'Registration is closed. Accounts are created by an administrator.',
+      );
+    }
     if (user.isOwner && (user.role ?? 'user') !== 'super_admin') {
       throw new Error('An owner must be a super_admin');
     }

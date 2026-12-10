@@ -182,21 +182,6 @@ export function SignIn(): ReactElement {
             ))}
           </div>
         ) : null}
-
-        <p className="fine-print">
-          {t('auth.signIn.noAccount')}{' '}
-          <a
-            className="link"
-            href="/console/signup"
-            onClick={(event) => {
-              event.preventDefault();
-              navigate('/signup');
-            }}
-          >
-            {t('auth.signIn.createOne')}
-          </a>
-          .
-        </p>
       </div>
     </main>
   );

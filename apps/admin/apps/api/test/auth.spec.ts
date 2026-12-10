@@ -3,10 +3,11 @@ import { authenticator } from 'otplib';
 
 /**
  * The P5 exit criteria, driven over HTTP against a throwaway database:
- * signup → activation mail → activate → signin → 2FA enrol → signout → signin on
- * the same device without a code → a new device challenged with 430 → reset
- * password end-to-end. Nothing here reaches into a service to assert; every
- * assertion is a response a client would see.
+ * public signup refused → operator-seeded account → activation mail (resend)
+ * → activate → signin → 2FA enrol → signout → signin on the same device without
+ * a code → a new device challenged with 430 → reset password end-to-end.
+ * Nothing here reaches into a service to assert; every assertion is a response
+ * a client would see.
  */
 describe('account lifecycle', () => {
   let h: Harness;
@@ -20,31 +21,26 @@ describe('account lifecycle', () => {
     await h.close();
   });
 
-  it('creates an inactive account, mails the link and sets no session', async () => {
+  it('refuses public signup and creates no account and sends no mail', async () => {
+    h.mail.clear();
     const res = await h
       .agent()
       .post('/api/auth/local/signup')
-      .send({ user: credentials })
-      .expect(201);
+      .send({
+        user: { name: 'Stranger', email: 'stranger@example.com', password: 'Password123' },
+      })
+      .expect(403);
 
-    expect(res.body.email).toBe(credentials.email);
-    expect(res.body.isActivated).toBe(false);
+    expect(res.body.message).toContain('Registration is closed');
     expect(res.headers['set-cookie']).toBeUndefined();
-
-    const mail = h.mail.last();
-    expect(mail.to).toBe(credentials.email);
-    expect(mail.subject).toContain('Activate');
-    expect(tokenFromMail(mail)).toMatch(/\./);
-
-    const row = h.users.getByEmail(credentials.email);
-    expect(row?.isActivated).toBe(false);
-  });
-
-  it('refuses the same address twice', async () => {
-    await h.agent().post('/api/auth/local/signup').send({ user: credentials }).expect(400);
+    expect(h.users.getByEmail('stranger@example.com')).toBeFalsy();
+    expect(h.mail.sent).toHaveLength(0);
   });
 
   it('refuses sign-in before activation, and starts no session', async () => {
+    // Accounts are created by an operator now; the harness seeds this one
+    // inactive so the activation path below still has something to redeem.
+    await h.seedUser({ ...credentials, isActivated: false });
     const agent = h.agent();
     const res = await agent
       .post('/api/auth/local/signin')
@@ -57,6 +53,13 @@ describe('account lifecycle', () => {
   });
 
   it('activates with the emailed token and opens a session', async () => {
+    // The activation link arrives by resend now that public signup is closed.
+    await h
+      .agent()
+      .post('/api/auth/local/resend-activation')
+      .send({ email: credentials.email })
+      .expect(202);
+    expect(h.mail.last().subject).toContain('Activate');
     const token = tokenFromMail(h.mail.last());
     const agent = h.agent();
     const res = await agent

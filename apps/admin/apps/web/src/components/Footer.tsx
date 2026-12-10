@@ -17,15 +17,6 @@ export function Footer(): ReactElement {
         <div className="site-footer__col">
           <h3>{t('footer.product')}</h3>
           <a
-            href="/signup"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/signup');
-            }}
-          >
-            {t('landing.cta')}
-          </a>
-          <a
             href="/signin"
             onClick={(e) => {
               e.preventDefault();

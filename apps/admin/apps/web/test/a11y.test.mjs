@@ -80,7 +80,7 @@ describe('the dialog keyboard contract (A3, A4)', () => {
 
 describe('forms (A5, A6)', () => {
   it('gives every email field the email keyboard', () => {
-    for (const route of ['SignIn.tsx', 'SignUp.tsx', 'ResetPassword.tsx']) {
+    for (const route of ['SignIn.tsx', 'ResetPassword.tsx']) {
       const source = read(`routes/${route}`);
       // EmailField carries type="email" + inputMode="email" internally, so a route that
       // uses it counts as one compliant field even though the literals live in fields.tsx.

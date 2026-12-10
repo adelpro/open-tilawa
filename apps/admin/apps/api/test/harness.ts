@@ -160,9 +160,10 @@ export interface Harness {
   seedUser(input: {
     name: string;
     email: string;
-    password: string;
+    password?: string;
     role?: Role;
     status?: 'active' | 'disabled';
+    isActivated?: boolean;
   }): Promise<number>;
   agent(): ReturnType<typeof request.agent>;
 }
@@ -276,7 +277,7 @@ export async function bootHarness(options: { claimed?: boolean } = {}): Promise<
         { allowUnclaimed: true },
       );
       const patch: { role?: Role; status?: string; isActivated?: boolean } = {
-        isActivated: true,
+        isActivated: input.isActivated ?? true,
       };
       if (input.role) patch.role = input.role;
       if (input.status) patch.status = input.status;

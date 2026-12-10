@@ -14,7 +14,6 @@ import { api } from './lib/api';
 import { BrandLabel } from './components/BrandLabel';
 import { SignIn } from './routes/SignIn';
 import { Landing } from './routes/Landing';
-import { SignUp } from './routes/SignUp';
 import { Activate } from './routes/Activate';
 import { TwoFactor } from './routes/TwoFactor';
 import { ResetPassword } from './routes/ResetPassword';
@@ -211,7 +210,6 @@ function Screens(): ReactElement {
 
   // The mail templates link to `/activate/<token>` and `/reset-password/<token>`,
   // so those two are matched by path, with `?token=` accepted as well.
-  if (first === 'signup') return <SignUp />;
   if (first === 'activate') return <Activate token={second ?? null} />;
   if (first === 'reset-password') return <ResetPassword token={second ?? null} />;
   if (first === 'setup') return <Setup />;

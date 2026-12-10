@@ -86,11 +86,10 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 900_000 } })
   @Post('local/signup')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Local signup — creates the account and mails the activation link' })
+  @ApiOperation({ summary: 'Local signup — registration is closed' })
   @ApiBody({ type: SignupUserDTO })
-  @ApiResponse({ status: 201, description: 'Account created, activation email sent' })
-  @ApiResponse({ status: 400, description: 'Email already registered', type: ErrorResponseDTO })
-  @ApiResponse({ status: 503, description: 'Mail is not configured', type: ErrorResponseDTO })
+  @ApiResponse({ status: 403, description: 'Registration is closed', type: ErrorResponseDTO })
+  @ApiResponse({ status: 503, description: 'Setup has not been completed', type: ErrorResponseDTO })
   async signupLocal(@Body() signupUser: SignupUserDTO): Promise<{
     id: number;
     email: string;

@@ -112,6 +112,18 @@ Repository release. Web **1.13.41**, admin **1.37.3**, seeder **1.5.7**.
 - Dedicated restricted SFTP key on pharmacyserver; runbook in
   `docs/ops/sftp-backup-account.md`.
 
+## admin 1.38.0 — 2026-12-10
+
+### Changed
+
+- Public registration is closed. `/api/auth/local/signup` answers 403 and a
+  provider sign-in never creates an account (`registration_closed`); the gate
+  sits in the shared `UsersService.create`, so both public paths are refused
+  before any row exists. Accounts are created by an administrator from
+  Admin → Users and are usable immediately. Existing accounts sign in and
+  link providers exactly as before. The landing page no longer carries a
+  signup button.
+
 ## admin 1.37.3 — 2026-11-18
 
 ### Changed

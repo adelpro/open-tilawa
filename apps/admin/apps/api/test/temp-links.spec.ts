@@ -19,17 +19,19 @@ describe('temp links: single-use, purpose-bound', () => {
     await h.close();
   });
 
+  // Public signup is closed, so accounts are seeded inactive and the
+  // activation link arrives through the resend path an operator would use.
+  const activationTokenFor = async (name: string, email: string): Promise<string> => {
+    await h.seedUser({ name, email, password: 'Password123', isActivated: false });
+    h.mail.clear();
+    await h.agent().post('/api/auth/local/resend-activation').send({ email }).expect(202);
+    return tokenFromMail(h.mail.last());
+  };
+
   it('refuses to activate twice with one link', async () => {
     const agent = h.agent();
     const csrf = (await agent.get('/api/csrf').expect(200)).body.token as string;
-    await agent
-      .post('/api/auth/local/signup')
-      .set('x-csrf-token', csrf)
-      .send({
-        user: { name: 'Replay Once', email: 'replay.once@example.com', password: 'Password123' },
-      })
-      .expect(201);
-    const token = tokenFromMail(h.mail.last());
+    const token = await activationTokenFor('Replay Once', 'replay.once@example.com');
     h.mail.clear();
 
     await agent
@@ -50,15 +52,7 @@ describe('temp links: single-use, purpose-bound', () => {
 
   it('refuses a reset token at the activation endpoint, and an activation token at the reset endpoint', async () => {
     // An activation token pointed at the reset endpoint...
-    const first = h.agent();
-    await first
-      .post('/api/auth/local/signup')
-      .set('x-csrf-token', (await first.get('/api/csrf').expect(200)).body.token as string)
-      .send({
-        user: { name: 'Purpose A', email: 'purpose.a@example.com', password: 'Password123' },
-      })
-      .expect(201);
-    const activation = tokenFromMail(h.mail.last());
+    const activation = await activationTokenFor('Purpose A', 'purpose.a@example.com');
 
     await h
       .agent()
@@ -99,15 +93,7 @@ describe('temp links: single-use, purpose-bound', () => {
   });
 
   it('kills an outstanding activation link when a second one lands', async () => {
-    const signup = h.agent();
-    await signup
-      .post('/api/auth/local/signup')
-      .set('x-csrf-token', (await signup.get('/api/csrf').expect(200)).body.token as string)
-      .send({
-        user: { name: 'Two Links', email: 'two.links@example.com', password: 'Password123' },
-      })
-      .expect(201);
-    const first = tokenFromMail(h.mail.last());
+    const first = await activationTokenFor('Two Links', 'two.links@example.com');
     h.mail.clear();
 
     const mailAgent = h.agent();

@@ -272,7 +272,7 @@ describe('the edge no longer answers everything with the app', () => {
   it('falls back to the shell only for app routes', () => {
     assert.match(
       conf,
-      /location ~ \^\/\(console\|reset-password\|activate\|2fa\|setup\|oauth\|about\|privacy\|terms\|signin\|signup\)\(/,
+      /location ~ \^\/\(console\|reset-password\|activate\|2fa\|setup\|oauth\|about\|privacy\|terms\|signin\)\(/,
     );
   });
 

@@ -79,6 +79,10 @@ describe('admin console', () => {
       .send({ name: 'Second', email: 'second@example.com', password })
       .expect(201);
 
+    // An operator-created account is the only creation path left, so it must
+    // be usable at once — no activation mail will ever be sent for it.
+    await signin('second@example.com');
+
     await admin
       .post('/api/admin/users')
       .send({ name: 'Third', email: 'third@example.com', password, role: 'admin' })

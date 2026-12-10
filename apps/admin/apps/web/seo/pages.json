@@ -32,7 +32,7 @@
             "Manage torrents and watch health from your account."
           ]
         },
-        "cta": "Create an account",
+        "cta": "",
         "secondary": "Sign in",
         "note": "One login, two factors, one audit trail."
       },
@@ -61,7 +61,7 @@
             "أدر ملفات التورنت وتابع الصحة من حسابك."
           ]
         },
-        "cta": "أنشئ حسابًا",
+        "cta": "",
         "secondary": "تسجيل الدخول",
         "note": "دخول واحد، وتحقّق بخطوتين، وسجلّ تدقيق واحد."
       }

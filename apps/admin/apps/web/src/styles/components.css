@@ -1868,11 +1868,6 @@ button.chip[aria-pressed='true'] {
     width: 100%;
   }
 
-  .landing__nav .landing__nav-cta--drawer {
-    height: 48px;
-    font-size: 1rem;
-  }
-
   .landing__nav-links {
     flex-direction: column;
     align-items: stretch;
@@ -1928,15 +1923,6 @@ button.chip[aria-pressed='true'] {
 /* Nav gains a soft shadow once the page scrolls */
 .landing__nav--scrolled {
   box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.25);
-}
-
-/* CTA pill in the nav bar (Raycast-style always-solid pill) */
-.landing__nav .landing__nav-cta {
-  border-radius: 999px;
-  padding-inline: 18px;
-  min-height: 40px;
-  font-size: 0.875rem;
-  white-space: nowrap;
 }
 
 /* Hero needs top padding to clear the fixed nav */
@@ -2015,23 +2001,6 @@ button.chip[aria-pressed='true'] {
     animation-duration: 1ms;
     animation-delay: 0s;
   }
-}
-
-/* ---------- closing CTA banner ---------- */
-.landing__cta {
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  padding: var(--space-16) var(--space-12);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  text-align: center;
-}
-.landing__cta .body {
-  max-width: 52ch;
-  margin: 0;
 }
 
 /* ---------- hero product shot: hairline panel in the reference style ---------- */
@@ -2285,9 +2254,6 @@ button.chip[aria-pressed='true'] {
   }
   .landing__features {
     grid-template-columns: 1fr;
-  }
-  .landing__cta {
-    padding: var(--space-12) var(--space-6);
   }
 }
 

@@ -183,17 +183,6 @@ export function Landing({ version }: { version: string | null }): ReactElement {
               <Icon name="key" />
               {t('auth.signIn.submit')}
             </a>
-            <Button
-              small
-              className="landing__nav-cta landing__nav-cta--drawer"
-              icon={<Icon name="plus" />}
-              onClick={() => {
-                navigate('/signup');
-                setMenuOpen(false);
-              }}
-            >
-              {t('landing.cta')}
-            </Button>
           </div>
         </div>
         <div className="landing__nav-right">
@@ -211,14 +200,6 @@ export function Landing({ version }: { version: string | null }): ReactElement {
               <Icon name="key" />
               {t('auth.signIn.submit')}
             </a>
-            <Button
-              small
-              className="landing__nav-cta"
-              icon={<Icon name="plus" />}
-              onClick={() => navigate('/signup')}
-            >
-              {t('landing.cta')}
-            </Button>
           </div>
         </div>
       </nav>
@@ -228,14 +209,7 @@ export function Landing({ version }: { version: string | null }): ReactElement {
           <h1 className="display-xl">{t('landing.title')}</h1>
           <p className="body muted">{t('landing.lede')}</p>
           <div className="cluster">
-            <Button icon={<Icon name="plus" />} onClick={() => navigate('/signup')}>
-              {t('landing.cta')}
-            </Button>
-            <Button
-              variant="tertiary"
-              icon={<Icon name="key" />}
-              onClick={() => navigate('/signin')}
-            >
+            <Button icon={<Icon name="key" />} onClick={() => navigate('/signin')}>
               {t('landing.secondary')}
             </Button>
           </div>
@@ -286,14 +260,6 @@ export function Landing({ version }: { version: string | null }): ReactElement {
             ))}
           </ol>
           <p className="fine-print">{t('landing.langNote')}</p>
-        </section>
-
-        <section className="landing__cta">
-          <h2 className="display-section">{t('landing.banner.title')}</h2>
-          <p className="body muted">{t('landing.note')}</p>
-          <Button icon={<Icon name="plus" />} onClick={() => navigate('/signup')}>
-            {t('landing.cta')}
-          </Button>
         </section>
       </main>
       <Footer />

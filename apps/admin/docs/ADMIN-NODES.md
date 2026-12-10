@@ -61,11 +61,13 @@ Register the redirect URI with each provider. It is derived from `WEBSITE`:
 `http://localhost:9400/api/auth/google/callback` for a local console. `WEBSITE`
 must be the origin the browser reaches, not the API's internal service name.
 
-Two rules the API enforces: an existing account is never merged by email — the
-person signs in with their password and connects the provider from **Account →
-Profile → Sign-in methods** — and a 2FA-enabled account still answers the code on
-a device it does not know. An account created by a provider is a plain `user`
-with no password; it holds no fleet access until an admin changes its role.
+Public registration is closed, by password and by provider alike: neither
+`/auth/local/signup` nor a provider callback creates an account. An
+administrator creates it from **Admin → Users**, and the person then connects
+the provider from **Account → Profile → Sign-in methods**. Two further rules
+the API enforces: an existing account is never merged by email — the person
+signs in with their password and links from Account — and a 2FA-enabled
+account still answers the code on a device it does not know.
 
 After adding the values: `docker compose up -d --build admin-api` (and
 `admin-web` once, for the buttons).
@@ -256,6 +258,6 @@ hostname; the old `trackerf` alias has been removed from DNS and the edge.
 | Seeder 502 “unreachable”                    | Wrong URL or node down; try `curl` from the API container: `docker exec open-tilawa-admin-api wget -qO- http://seeder:8085/health`. |
 | `SQLITE_READONLY_DIRECTORY` on boot         | The volume's root directory is root-owned; `chown -R 1000:1000 /data`.                                                              |
 | TURN row stuck offline                      | UDP blocked, wrong host/port, or a `turns:`/IPv6 endpoint (the probe is udp4).                                                      |
-| Signup / reset answers 503                  | Mail is not configured — set it at `/console/settings`; `EMAIL` / `EMAIL_APP_SPECIFIC_PASS` only cover the first-run setup token.   |
+| Signup answers 403                          | Registration is closed by design — accounts are created by an admin from Admin → Users. Reset mail answering 503 means mail is not configured — set it at `/console/settings`; `EMAIL` / `EMAIL_APP_SPECIFIC_PASS` only cover the first-run setup token. |
 | Console mail save refused, names `MAIL_SECRET` | Add `MAIL_SECRET` (32 random bytes, base64) to `apps/admin/.env` and recreate `admin-api`; the password cannot be stored without it. |
 | Panel says “Environment (Gmail)” after saving | The stored password does not decrypt (rotated `MAIL_SECRET`), so the environment is in use — re-enter the password.                |

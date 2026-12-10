@@ -19,12 +19,12 @@ describe('interface language', () => {
     await h.close();
   });
 
-  const signUpAndActivate = async (email: string): Promise<ReturnType<Harness['agent']>> => {
-    await h
-      .agent()
-      .post('/api/auth/local/signup')
-      .send({ user: { name: 'Nadia', email, password: 'Password123' } })
-      .expect(201);
+  // Public signup is closed: seed the account inactive, then redeem the
+  // activation link the resend path mails, exactly as a new operator would.
+  const seedAndActivate = async (email: string): Promise<ReturnType<Harness['agent']>> => {
+    await h.seedUser({ name: 'Nadia', email, password: 'Password123', isActivated: false });
+    h.mail.clear();
+    await h.agent().post('/api/auth/local/resend-activation').send({ email }).expect(202);
 
     const agent = h.agent();
     await agent
@@ -35,7 +35,7 @@ describe('interface language', () => {
   };
 
   it('defaults to English and reports it on /api/me', async () => {
-    const agent = await signUpAndActivate('default.locale@example.com');
+    const agent = await seedAndActivate('default.locale@example.com');
     const me = await agent.get('/api/me').expect(200);
     expect(me.body.locale).toBe('en');
     // The first mail is in the language the account was created in.
@@ -45,7 +45,7 @@ describe('interface language', () => {
   });
 
   it('stores a new locale on the account and returns it afterwards', async () => {
-    const agent = await signUpAndActivate('switches.to.arabic@example.com');
+    const agent = await seedAndActivate('switches.to.arabic@example.com');
 
     await agent
       .patch('/api/me')
@@ -59,7 +59,7 @@ describe('interface language', () => {
   });
 
   it('refuses a language it does not have', async () => {
-    const agent = await signUpAndActivate('bad.locale@example.com');
+    const agent = await seedAndActivate('bad.locale@example.com');
     const res = await agent
       .patch('/api/me')
       .send({ user: { locale: 'fr' } })
@@ -69,7 +69,7 @@ describe('interface language', () => {
 
   it('sends the next mail in the stored language, right to left', async () => {
     const email = 'arabic.mail@example.com';
-    const agent = await signUpAndActivate(email);
+    const agent = await seedAndActivate(email);
 
     await agent
       .patch('/api/me')
@@ -95,11 +95,9 @@ describe('interface language', () => {
 
   it('keeps English for an account that never changed it', async () => {
     const email = 'english.mail@example.com';
-    await h
-      .agent()
-      .post('/api/auth/local/signup')
-      .send({ user: { name: 'Nadia', email, password: 'Password123' } })
-      .expect(201);
+    await h.seedUser({ name: 'Nadia', email, password: 'Password123', isActivated: false });
+    h.mail.clear();
+    await h.agent().post('/api/auth/local/resend-activation').send({ email }).expect(202);
 
     const mail = h.mail.last();
     expect(mail.to).toBe(email);
@@ -113,14 +111,14 @@ describe('interface language', () => {
    * with the session, validated, and never part of any authorization decision.
    */
   it('defaults the theme to following the operating system', async () => {
-    const agent = await signUpAndActivate('theme.default@example.com');
+    const agent = await seedAndActivate('theme.default@example.com');
     const me = await agent.get('/api/me').expect(200);
     expect(me.body.theme).toBe('system');
   });
 
   it('stores a new theme on the account and returns it afterwards', async () => {
     const email = 'theme.stores@example.com';
-    const agent = await signUpAndActivate(email);
+    const agent = await seedAndActivate(email);
 
     await agent
       .patch('/api/me')
@@ -134,7 +132,7 @@ describe('interface language', () => {
   });
 
   it('refuses a theme it does not have', async () => {
-    const agent = await signUpAndActivate('theme.invalid@example.com');
+    const agent = await seedAndActivate('theme.invalid@example.com');
     const res = await agent
       .patch('/api/me')
       .send({ user: { theme: 'sepia' } })

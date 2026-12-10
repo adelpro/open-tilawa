@@ -18,6 +18,7 @@ export const OAUTH_ERROR_KEYS: Record<string, MessageKey> = {
   provider_disabled: 'auth.error.provider_disabled',
   provider_error: 'auth.error.provider_error',
   setup_required: 'auth.error.setup_required',
+  registration_closed: 'auth.error.registration_closed',
 };
 
 export const oauthErrorKey = (code: string | null | undefined): MessageKey =>

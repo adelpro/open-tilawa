@@ -120,8 +120,6 @@ export const en = {
   'auth.signIn.lede': 'Run the Quran audio distribution from one console.',
   'auth.signIn.submit': 'Sign in',
   'auth.signIn.forgot': 'Forgot password',
-  'auth.signIn.noAccount': 'No account?',
-  'auth.signIn.createOne': 'Create one',
   'auth.signIn.providerGoogle': 'Continue with Google',
   'auth.signIn.providerGitHub': 'Continue with GitHub',
   'auth.signIn.providerOther': 'Continue with {provider}',
@@ -953,9 +951,9 @@ export const en = {
   'auth.error.provider_error': 'The provider could not complete the sign-in. Try again.',
   'auth.error.setup_required':
     'This console has not finished setup. Complete setup, then try again.',
+  'auth.error.registration_closed':
+    'Registration is closed on this console. Ask an administrator to create your account.',
 
-  'signup.title': 'Create an account.',
-  'signup.lede': 'One account to run the tilawa infrastructure.',
   'common.showPassword': 'Show password',
   'common.hidePassword': 'Hide password',
   'signup.confirmPassword': 'Repeat password',
@@ -971,16 +969,6 @@ export const en = {
   'strength.rule.lower': 'A lowercase letter',
   'strength.rule.digit': 'A number',
   'strength.rule.common': 'Not a common password',
-  'signup.passwordHint': 'At least 8 characters.',
-  'signup.submit': 'Create account',
-  'signup.failed': 'Sign-up failed.',
-  'signup.haveOne': 'Already have one?',
-  'signup.signin': 'Sign in',
-  'signup.sentTitle': 'Check your inbox.',
-  'signup.sentBody':
-    'We sent an activation link to {email}. The account cannot sign in until it is opened — the link is valid for fifteen minutes.',
-  'signup.resend': 'Send it again',
-  'signup.resendFailed': 'Could not resend.',
 
   'activate.working': 'Activating…',
   'activate.ok': 'Account activated.',
@@ -1174,7 +1162,6 @@ export const en = {
   'landing.title': 'The tilawa, delivered.',
   'landing.lede':
     'Tilawa Admin is the control room for Quran audio distribution: seeder nodes, TURN servers and the torrent catalogue for every reciter, run from one console.',
-  'landing.cta': 'Create an account',
   'landing.secondary': 'Sign in',
   'landing.note': 'One login, two factors, one audit trail.',
   'landing.feature1.title': 'Seeders under control',
@@ -1187,7 +1174,6 @@ export const en = {
   'landing.step1': 'Deploy a seeder or TURN node with one script.',
   'landing.step2': 'Register it in the console with its address.',
   'landing.step3': 'Manage torrents and watch health from your account.',
-  'landing.banner.title': 'One console. Every node.',
   'app.tagline': 'The Quran audio distribution control room.',
   'footer.links': 'Pages',
   'landing.langNote': 'The interface is available in English and Arabic.',

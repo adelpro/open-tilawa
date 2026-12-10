@@ -52,12 +52,10 @@ describe('auth hardening (audit train)', () => {
   });
 
   it('bounds activation mail to five send attempts per address per hour', async () => {
-    // Signup itself is send attempt one for this address.
-    await agent
-      .post('/api/auth/local/signup')
-      .set('x-csrf-token', csrf)
-      .send({ user: flood })
-      .expect(201);
+    // The flooded account is seeded inactive (public signup is closed); the
+    // per-address budget starts untouched, so the five resends below are the
+    // five sends the honest case gets.
+    await h.seedUser({ ...flood, isActivated: false });
     h.mail.clear();
 
     // resend-activation is IP-throttled at 5/15min on the route... so take the

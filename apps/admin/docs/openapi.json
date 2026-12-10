@@ -181,11 +181,8 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Account created, activation email sent"
-          },
-          "400": {
-            "description": "Email already registered",
+          "403": {
+            "description": "Registration is closed",
             "content": {
               "application/json": {
                 "schema": {
@@ -195,7 +192,7 @@
             }
           },
           "503": {
-            "description": "Mail is not configured",
+            "description": "Setup has not been completed",
             "content": {
               "application/json": {
                 "schema": {
@@ -205,7 +202,7 @@
             }
           }
         },
-        "summary": "Local signup — creates the account and mails the activation link",
+        "summary": "Local signup — registration is closed",
         "tags": [
           "Auth"
         ]
@@ -2594,7 +2591,7 @@
   "info": {
     "title": "Tilawa Admin API",
     "description": "",
-    "version": "1.37.3",
+    "version": "1.38.0",
     "contact": {}
   },
   "tags": [],

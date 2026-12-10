@@ -48,12 +48,35 @@ describe('social sign-in', () => {
 
   const me = (agent: ReturnType<Harness['agent']>) => agent.get('/api/me').expect(200);
 
+  /**
+   * An account an operator created and linked by hand. Public registration is
+   * closed, so the suites below seed the account and the identity row directly
+   * instead of letting a provider callback create them.
+   */
+  const seedLinkedUser = async (
+    provider: string,
+    identity: { subject: string; email: string; name: string },
+    options: { password?: string } = {},
+  ): Promise<number> => {
+    const userId = await h.seedUser({
+      name: identity.name,
+      email: identity.email,
+      password: options.password,
+    });
+    h.db
+      .prepare(
+        'INSERT INTO user_identities (user_id, provider, subject, email) VALUES (?, ?, ?, ?)',
+      )
+      .run(userId, provider, identity.subject, identity.email);
+    return userId;
+  };
+
   it('offers a provider only when its credentials exist', async () => {
     const response = await h.agent().get('/api/auth/providers').expect(200);
     expect(response.body.providers.sort()).toEqual(['github', 'google']);
   });
 
-  it('creates an account from a verified provider identity, with no password', async () => {
+  it('refuses to create an account from a verified provider identity (registration closed)', async () => {
     h.oauth.identity('google', {
       subject: 'google-1',
       email: 'new.person@example.com',
@@ -65,17 +88,13 @@ describe('social sign-in', () => {
     const state = await begin(agent, '/api/auth/google/start');
     const callback = await finish(agent, 'google', state).expect(302);
 
-    expect(callback.headers.location).toBe('http://localhost:9320/console?auth=google');
+    expect(callback.headers.location).toContain('error=registration_closed');
 
-    const profile = await me(agent);
-    expect(profile.body.email).toBe('new.person@example.com');
-    expect(profile.body.name).toBe('New Person');
-    // A provider account has no password to be wrong until its owner sets one.
-    expect(profile.body.passwordSet).toBe(false);
-
-    const identities = await agent.get('/api/me/identities').expect(200);
-    expect(identities.body.identities).toHaveLength(1);
-    expect(identities.body.identities[0].provider).toBe('google');
+    const created = h.db
+      .prepare('SELECT COUNT(*) AS n FROM users WHERE email = ?')
+      .get('new.person@example.com') as { n: number };
+    expect(created.n).toBe(0);
+    await agent.get('/api/me').expect(401);
   });
 
   it('refuses an address the provider did not verify, and creates nothing', async () => {
@@ -139,6 +158,7 @@ describe('social sign-in', () => {
       verified: true,
       name: 'Octo',
     });
+    await seedLinkedUser('github', { subject: '4242', email: 'octo@example.com', name: 'Octo' });
 
     const first = h.agent();
     await finish(first, 'github', await begin(first, '/api/auth/github/start')).expect(302);
@@ -202,8 +222,11 @@ describe('social sign-in', () => {
       name: 'Taken',
     });
 
-    const owner = h.agent();
-    await finish(owner, 'google', await begin(owner, '/api/auth/google/start')).expect(302);
+    await seedLinkedUser('google', {
+      subject: 'google-taken',
+      email: 'taken@example.com',
+      name: 'Taken',
+    });
 
     await h.seedUser({
       name: 'Second Person',
@@ -240,8 +263,18 @@ describe('social sign-in', () => {
       name: 'First',
     });
 
+    const firstUserId = await seedLinkedUser(
+      'google',
+      { subject: 'google-first', email: 'first@example.com', name: 'First' },
+      { password: 'FirstPassword2026' },
+    );
     const agent = h.agent();
-    await finish(agent, 'google', await begin(agent, '/api/auth/google/start')).expect(302);
+    await agent
+      .post('/api/auth/local/signin')
+      .set('X-Fingerprint', 'first-device')
+      .send({ user: { email: 'first@example.com', password: 'FirstPassword2026' } })
+      .expect(200);
+    expect((await me(agent)).body.id).toBe(firstUserId);
 
     h.oauth.identity('google', {
       subject: 'google-second',
@@ -301,6 +334,13 @@ describe('social sign-in', () => {
       name: 'Provider Only',
     });
 
+    // No password: this account signs in with the provider only.
+    await seedLinkedUser('github', {
+      subject: '9001',
+      email: 'provider.only@example.com',
+      name: 'Provider Only',
+    });
+
     const agent = h.agent();
     await finish(agent, 'github', await begin(agent, '/api/auth/github/start')).expect(302);
 
@@ -350,6 +390,13 @@ describe('social sign-in', () => {
       subject: 'google-last',
       email: 'last@example.com',
       verified: true,
+      name: 'Last',
+    });
+
+    // Passwordless: the provider identity is this account's only way in.
+    await seedLinkedUser('google', {
+      subject: 'google-last',
+      email: 'last@example.com',
       name: 'Last',
     });
 

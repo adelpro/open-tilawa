@@ -15,6 +15,7 @@ export type OAuthFailure =
   | 'account_disabled'
   | 'not_linked'
   | 'setup_required'
+  | 'registration_closed'
   | 'provider_error';
 
 export class OAuthFlowError extends Error {
@@ -129,39 +130,23 @@ export class OAuthService {
       );
     }
 
-    // Account creation goes through the same claim gate as /signup: an instance with
-    // no Owner must not accumulate accounts nobody can administer.
+    // A provider callback never creates an account: accounts are created by an
+    // administrator, who links the provider from Account afterwards. The claim
+    // gate keeps its own answer while the instance is unclaimed.
     if (!this.users.hasOwner()) {
       throw new OAuthFlowError('setup_required', 'this console has not finished setup');
     }
-
-    const created = await this.users.create({
-      name: identity.name,
-      email: identity.email,
-      // No password at all: this account signs in with the provider until the owner
-      // sets one from Account. A generated password emailed in plaintext is how the
-      // upstream implementation created a second, weaker credential nobody asked for.
-      // The provider already asserted the address, so there is no activation step.
-      isActivated: true,
-    });
-
-    this.identities.link({
-      userId: created.id,
-      provider: identity.provider,
-      subject: identity.subject,
-      email: identity.email,
-    });
-    this.logger.log(`auth.oauth created provider=${identity.provider} user=${created.id}`);
-
-    return created;
+    throw new OAuthFlowError(
+      'registration_closed',
+      'registration is closed on this console — ask an administrator to create your account',
+    );
   }
 
   /**
    * Configured providers, for the sign-in screen.
    *
-   * Empty before the instance is claimed: a provider button on a console with no
-   * Owner leads to a creation that the gate refuses, which is a dead end dressed as
-   * a way in.
+   * Empty before the instance is claimed: there is no account to sign into yet,
+   * and a provider flow must never be the thing that creates the first one.
    */
   available(): OAuthProviderName[] {
     if (!this.users.hasOwner()) return [];

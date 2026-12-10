@@ -58,7 +58,7 @@ describe('setup and the claim gate', () => {
     await h.agent().post('/api/setup').send(body(second)).expect(409);
   });
 
-  it('refuses signup before setup and allows it after', async () => {
+  it('refuses signup before setup and after it (registration is closed)', async () => {
     await h
       .agent()
       .post('/api/auth/local/signup')
@@ -68,11 +68,13 @@ describe('setup and the claim gate', () => {
     const token = h.app.get(SetupService).generateToken();
     await h.agent().post('/api/setup').send(body(token)).expect(201);
 
-    await h
+    const res = await h
       .agent()
       .post('/api/auth/local/signup')
       .send({ user: { name: 'Later', email: 'later@example.com', password: 'Password123' } })
-      .expect(201);
+      .expect(403);
+    expect(res.body.message).toContain('Registration is closed');
+    expect(h.users.getByEmail('later@example.com')).toBeFalsy();
   });
 
   it('creates exactly one owner when two setups race', async () => {
