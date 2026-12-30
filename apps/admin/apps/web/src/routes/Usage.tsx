@@ -77,6 +77,7 @@ const RANGE_LABEL: Record<UsageRange, MessageKey> = {
   90: 'usage.range90',
   // Past the raw retention the rollup answers, so the screen can offer a year.
   365: 'usage.range365',
+  all: 'usage.rangeAll',
 };
 
 /** Enough days to see a trend without turning one panel into the whole screen. */
@@ -233,7 +234,10 @@ export function Usage(): ReactElement {
    * Seven days ending today start six days back — the same anchor the API uses,
    * or the header would name a date the panel does not read from.
    */
-  const from = shortDate(new Date(Date.now() - (days - 1) * 86_400_000).toISOString(), locale);
+  const from =
+    days === 'all'
+      ? ''
+      : shortDate(new Date(Date.now() - (days - 1) * 86_400_000).toISOString(), locale);
 
   /** The one range the empty state can offer; null at the widest window. */
   const wider = nextRange(days);
@@ -359,6 +363,14 @@ export function Usage(): ReactElement {
    */
   const timedPlays = (summary?.startBands ?? []).reduce((sum, row) => sum + row.plays, 0);
 
+  const totalVolume = summary
+    ? summary.volume.serverBytes + summary.volume.torrentBytes
+    : 0;
+  const peerShare =
+    summary && totalVolume > 0
+      ? Math.round((summary.volume.torrentBytes / totalVolume) * 100)
+      : null;
+
   const empty =
     summary !== null &&
     versions.length === 0 &&
@@ -373,7 +385,11 @@ export function Usage(): ReactElement {
       <header className="spread">
         <div>
           <h1 className="title">{t('usage.title')}</h1>
-          <p className="muted">{t('usage.window', { days: String(days), date: from })}</p>
+          <p className="muted">
+            {days === 'all'
+              ? t('usage.windowAll')
+              : t('usage.window', { days: String(days), date: from })}
+          </p>
         </div>
         <div className="usage-range">
           {/* One control per shape. Four Arabic labels and a 34px target do not fit at
@@ -491,7 +507,9 @@ export function Usage(): ReactElement {
           <p>
             {filtered
               ? t('usage.emptyFiltered')
-              : t('usage.emptyWindow', { days: String(days) })}
+              : days === 'all'
+                ? t('usage.emptyAll')
+                : t('usage.emptyWindow', { days: String(days) })}
           </p>
           {/* A window with nothing in it still has a history: saying when the last
               report arrived turns "0" into "you are looking too narrowly". */}
@@ -504,7 +522,9 @@ export function Usage(): ReactElement {
               carries "Clear filters" in the bar above. */}
           {!filtered && wider !== null ? (
             <button type="button" className="btn" onClick={() => setDays(wider)}>
-              {t('usage.widen', { days: String(wider) })}
+              {wider === 'all'
+                ? t('usage.widenAll')
+                : t('usage.widen', { days: String(wider) })}
             </button>
           ) : null}
         </div>
@@ -580,7 +600,9 @@ export function Usage(): ReactElement {
                           />
                         </span>
                       </td>
-                      <td className="num">{bytes(row.bytes, locale)}</td>
+                      <td className="num">
+                        <bdi dir="ltr">{bytes(row.bytes, locale)}</bdi>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -703,16 +725,25 @@ export function Usage(): ReactElement {
             open={!folded.volume}
             onToggle={() => togglePanel('volume')}
           >
-            <p className="spread">
+            <div className="cluster" style={{ gap: 'var(--space-2) var(--space-4)' }}>
               <span>
                 {t('usage.webseed')} ({t('usage.exact')}):{' '}
-                {bytes(summary.volume.serverBytes, locale)}
+                <bdi dir="ltr">{bytes(summary.volume.serverBytes, locale)}</bdi>
               </span>
               <span>
                 {t('usage.torrent')} ({t('usage.approx')}):{' '}
-                {bytes(summary.volume.torrentBytes, locale)}
+                <bdi dir="ltr">{bytes(summary.volume.torrentBytes, locale)}</bdi>
               </span>
-            </p>
+              <span>
+                <strong>{t('usage.volumeTotal')}</strong> ({t('usage.approx')}):{' '}
+                <bdi dir="ltr">{bytes(totalVolume, locale)}</bdi>
+              </span>
+              {peerShare !== null ? (
+                <span>
+                  {t('usage.peerShare')}: <bdi dir="ltr">{peerShare}%</bdi>
+                </span>
+              ) : null}
+            </div>
             <div className="table-scroll">
               <table className="table">
                 <thead>
@@ -729,10 +760,18 @@ export function Usage(): ReactElement {
                         <bdi>{labelFor(row.reciter)}</bdi>
                       </td>
                       <td className="num">
-                        {row.serverBytes === 0 ? '—' : bytes(row.serverBytes, locale)}
+                        {row.serverBytes === 0 ? (
+                          '—'
+                        ) : (
+                          <bdi dir="ltr">{bytes(row.serverBytes, locale)}</bdi>
+                        )}
                       </td>
                       <td className="num">
-                        {row.torrentBytes === 0 ? '—' : bytes(row.torrentBytes, locale)}
+                        {row.torrentBytes === 0 ? (
+                          '—'
+                        ) : (
+                          <bdi dir="ltr">{bytes(row.torrentBytes, locale)}</bdi>
+                        )}
                       </td>
                     </tr>
                   ))}

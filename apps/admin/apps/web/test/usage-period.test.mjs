@@ -21,7 +21,7 @@ import {
 describe('parseUsageRange', () => {
   it('reads every stored id back as the window it names', () => {
     for (const id of USAGE_RANGE_IDS) {
-      assert.equal(parseUsageRange(id), Number(id));
+      assert.equal(parseUsageRange(id), id === 'all' ? 'all' : Number(id));
     }
   });
 
@@ -120,7 +120,8 @@ describe('nextRange', () => {
     assert.equal(nextRange(7), 30);
     assert.equal(nextRange(30), 90);
     assert.equal(nextRange(90), 365);
+    assert.equal(nextRange(365), 'all');
     // The widest window has nothing wider to offer: the screen must not invent a range.
-    assert.equal(nextRange(365), null);
+    assert.equal(nextRange('all'), null);
   });
 });

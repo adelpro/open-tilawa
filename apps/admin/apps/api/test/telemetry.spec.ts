@@ -285,6 +285,31 @@ describe('the window follows the selected period', () => {
     db.prepare('UPDATE telemetry_events SET at = ?').run(`${firstDay}T00:00:00.000Z`);
     expect(telemetry.summary(7).recentErrors).toHaveLength(1);
   });
+
+  it('includes all recorded rollup history when days is null (all time)', () => {
+    const { db, telemetry } = build();
+    db.prepare('INSERT INTO media_daily (day, folder, surah, bytes) VALUES (?, ?, ?, ?)').run(
+      '2020-01-01',
+      'Maher',
+      1,
+      1000,
+    );
+    db.prepare('INSERT INTO torrent_daily (day, reciter, bytes) VALUES (?, ?, ?)').run(
+      '2020-01-01',
+      'maher',
+      2000,
+    );
+    db.prepare('INSERT INTO listener_days (day, listeners) VALUES (?, ?)').run('2020-01-01', 3);
+
+    expect(telemetry.summary(365).volume.serverBytes).toBe(0);
+    expect(telemetry.summary(365).volume.torrentBytes).toBe(0);
+    expect(telemetry.summary(365).listeners).toEqual([]);
+
+    const all = telemetry.summary(null);
+    expect(all.volume.serverBytes).toBe(1000);
+    expect(all.volume.torrentBytes).toBe(2000);
+    expect(all.listeners).toEqual([{ day: '2020-01-01', listeners: 3 }]);
+  });
 });
 
 /**

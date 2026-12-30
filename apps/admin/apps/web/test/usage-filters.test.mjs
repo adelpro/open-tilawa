@@ -150,6 +150,10 @@ describe('summaryQuery', () => {  it('asks for the window alone when nothing is 
     assert.equal(summaryQuery(7, {}), '/admin/telemetry/summary?days=7');
   });
 
+  it('asks for all recorded history with days=all', () => {
+    assert.equal(summaryQuery('all', {}), '/admin/telemetry/summary?days=all');
+  });
+
   it('carries every filter that is set, in a stable order', () => {
     assert.equal(
       summaryQuery(30, { reciter: 'abdul-basit', source: 'webseed', version: '1.12.2' }),

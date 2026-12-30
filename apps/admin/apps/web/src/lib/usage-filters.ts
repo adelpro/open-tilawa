@@ -105,7 +105,7 @@ export function sortVolume(
  * the same state, and an unset filter is omitted rather than sent as an empty
  * value the API would then have to guess about.
  */
-export function summaryQuery(days: number, filters: SummaryFilters = {}): string {
+export function summaryQuery(days: number | 'all', filters: SummaryFilters = {}): string {
   const params = new URLSearchParams({ days: String(days) });
   if (filters.source) params.set('source', filters.source);
   if (filters.version) params.set('version', filters.version);

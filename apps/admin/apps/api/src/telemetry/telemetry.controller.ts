@@ -52,9 +52,14 @@ export class TelemetryController {
     @Query('version') version?: string,
     @Query('reciter') reciter?: string,
   ) {
-    const window = Math.max(1, Number.parseInt(days ?? '7', 10) || 7);
-    if (window > MAX_WINDOW_DAYS) {
-      throw new BadRequestException(`the widest window is ${MAX_WINDOW_DAYS} days`);
+    let window: number | null;
+    if (days === 'all') {
+      window = null;
+    } else {
+      window = Math.max(1, Number.parseInt(days ?? '7', 10) || 7);
+      if (window > MAX_WINDOW_DAYS) {
+        throw new BadRequestException(`the widest window is ${MAX_WINDOW_DAYS} days`);
+      }
     }
     try {
       return this.telemetry.summary(window, assertSummaryFilters({ source, version, reciter }));

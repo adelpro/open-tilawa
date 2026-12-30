@@ -17,7 +17,7 @@
  * the list here — next to the window maths — means the button row, the stored
  * value and the header can never disagree about which ranges exist.
  */
-export const USAGE_RANGES = [7, 30, 90, 365] as const;
+export const USAGE_RANGES = [7, 30, 90, 365, 'all'] as const;
 
 export type UsageRange = (typeof USAGE_RANGES)[number];
 

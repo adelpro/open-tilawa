@@ -461,7 +461,7 @@ export class TelemetryService {
    * The torrent figure is per reciter by construction. The two are never added.
    */
   summary(
-    days: number,
+    days: number | null,
     filters: SummaryFilters = {},
   ): {
     surahs: { surah: number; plays: number; completes: number; bytes: number }[];
@@ -481,20 +481,12 @@ export class TelemetryService {
     deviceAges: { day: string; age: string; devices: number }[];
     lastPrunedAt: string | null;
   } {
-    const window = Math.min(Math.max(days, 1), MAX_WINDOW_DAYS);
-    /**
-     * `window` calendar days, today included.
-     *
-     * The window opens on the day `window − 1` days back and at UTC midnight —
-     * the bucket the daily counters are keyed by. Anchoring it on `now − window
-     * days` kept the time of day and reached one day too far: a seven-day panel
-     * counted eight days, which is how "Days reported" could outgrow the period
-     * printed above it. Raw events start at the same midnight so the two halves
-     * of the screen describe one window.
-     */
-    const sinceDay = new Date(Date.now() - (window - 1) * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const sinceDay =
+      days === null
+        ? '0000-01-01'
+        : new Date(Date.now() - (Math.min(Math.max(days, 1), MAX_WINDOW_DAYS) - 1) * 86_400_000)
+            .toISOString()
+            .slice(0, 10);
     const since = `${sinceDay}T00:00:00.000Z`;
 
     /**
