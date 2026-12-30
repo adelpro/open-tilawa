@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Tabs } from '../components/Tabs';
 import type { ReactElement } from 'react';
 import { api, apiUpload } from '../lib/api';
@@ -16,12 +16,24 @@ import { AsyncButton } from '../components/AsyncButton';
 import { Field, Input } from '../components/Field';
 import { PasswordField } from '../components/fields';
 import { Chip, Notice } from '../components/Chip';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { Icon, GoogleMark, GitHubMark } from '../components/icons';
 import { Panel } from '../components/Panel';
 import { PaletteSelect } from '../components/PaletteSelect';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { useTheme } from '../lib/theme';
 import { readTab, writeTab } from '../lib/tab-memory';
+
+const PROVIDER_NAMES: Record<string, string> = {
+  google: 'Google',
+  github: 'GitHub',
+};
+const providerName = (id: string): string => PROVIDER_NAMES[id] ?? id;
+
+const APPEARANCE_OPTIONS = [
+  { value: 'light', labelKey: 'prefs.theme.light', icon: 'sun' },
+  { value: 'dark', labelKey: 'prefs.theme.dark', icon: 'moon' },
+  { value: 'system', labelKey: 'prefs.theme.system', icon: 'monitor' },
+] as const;
 
 const ACCOUNT_TABS = ['profile', 'photo', 'password'] as const;
 type AccountTab = (typeof ACCOUNT_TABS)[number];
@@ -36,7 +48,8 @@ type AccountTab = (typeof ACCOUNT_TABS)[number];
 export function Account(): ReactElement {
   const { user, refresh, signOut } = useSession();
   const { t, locale, setLocale, saving } = useI18n();
-  const { resolved, palette, setPalette } = useTheme();
+  const { theme, setTheme, resolved, palette, setPalette } = useTheme();
+  const themeLabelId = useId();
   const [name, setName] = useState(user?.name ?? '');
   const [tab, setTabState] = useState<AccountTab>(() =>
     readTab('account', ACCOUNT_TABS, 'profile'),
@@ -66,6 +79,8 @@ export function Account(): ReactElement {
   const [twoFactorMessage, setTwoFactorMessage] = useState<string | null>(null);
 
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [pendingRevoke, setPendingRevoke] = useState<Session | null>(null);
+  const [revoking, setRevoking] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState('');
   const [avatarMessage, setAvatarMessage] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -120,7 +135,7 @@ export function Account(): ReactElement {
     setSignInError(!connected);
     setSignInMessage(
       connected
-        ? t('account.signin.connected', { provider: connected })
+        ? t('account.signin.connected', { provider: providerName(connected) })
         : t(oauthErrorKey(failed)),
     );
     params.delete('connected');
@@ -136,7 +151,7 @@ export function Account(): ReactElement {
       await api(`/me/identities/${provider}`, { method: 'DELETE' });
       setIdentities((current) => current.filter((entry) => entry.provider !== provider));
       setSignInError(false);
-      setSignInMessage(t('account.signin.disconnected', { provider }));
+      setSignInMessage(t('account.signin.disconnected', { provider: providerName(provider) }));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('account.signin.disconnectFailed'));
     }
@@ -249,17 +264,27 @@ export function Account(): ReactElement {
     }
   };
 
-  const revokeSession = async (session: Session): Promise<void> => {
-    if (session.isCurrent) {
-      const confirmed = window.confirm(t('account.devices.deleteCurrentConfirm'));
-      if (!confirmed) return;
+  const performRevoke = async (session: Session): Promise<void> => {
+    setRevoking(true);
+    try {
+      await api(`/tokens/${session.id}`, { method: 'DELETE' });
+      setPendingRevoke(null);
+      if (session.isCurrent) {
+        await signOut();
+        return;
+      }
+      setSessions(await api<Session[]>('/tokens'));
+    } finally {
+      setRevoking(false);
     }
-    await api(`/tokens/${session.id}`, { method: 'DELETE' });
+  };
+
+  const revokeSession = (session: Session): void => {
     if (session.isCurrent) {
-      await signOut();
+      setPendingRevoke(session);
       return;
     }
-    setSessions(await api<Session[]>('/tokens'));
+    void performRevoke(session);
   };
 
   const uploadAvatar = async (file: File): Promise<void> => {
@@ -344,7 +369,27 @@ export function Account(): ReactElement {
                   </select>
                 )}
               </Field>
-              <Field label={t('prefs.theme')}>{() => <ThemeToggle />}</Field>
+              <div className="field">
+                <span id={themeLabelId} className="field__label">
+                  {t('prefs.theme')}
+                </span>
+                <div>
+                  <div className="segmented" role="group" aria-labelledby={themeLabelId}>
+                    {APPEARANCE_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className="segmented__item"
+                        aria-pressed={theme === option.value}
+                        onClick={() => setTheme(option.value)}
+                      >
+                        <Icon name={option.icon} size={16} />
+                        <span>{t(option.labelKey)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
               <Field label={t('prefs.palette')} hint={t('prefs.paletteHint')}>
                 {(id) => (
                   <PaletteSelect id={id} value={palette} resolved={resolved} onChange={setPalette} />
@@ -463,7 +508,7 @@ export function Account(): ReactElement {
                   <span className="body signin-method">
                     {identity.provider === 'google' ? <GoogleMark size={16} /> : null}
                     {identity.provider === 'github' ? <GitHubMark size={16} /> : null}
-                    <code>{identity.provider}</code>
+                    <span>{providerName(identity.provider)}</span>
                     <span className="muted">{identity.email}</span>
                   </span>
                   <Button
@@ -492,7 +537,7 @@ export function Account(): ReactElement {
                       >
                         {provider === 'google' ? <GoogleMark size={18} /> : null}
                         {provider === 'github' ? <GitHubMark size={18} /> : null}
-                        {t('account.signin.connect', { provider })}
+                        {t('account.signin.connect', { provider: providerName(provider) })}
                       </a>
                     ))}
                 </div>
@@ -734,7 +779,9 @@ export function Account(): ReactElement {
                 <tr>
                   <th>{t('account.devices.device')}</th>
                   <th>{t('account.devices.signedIn')}</th>
-                  <th scope="col">{t('account.devices.actions')}</th>
+                  <th scope="col" className="num">
+                    {t('account.devices.actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -804,6 +851,18 @@ export function Account(): ReactElement {
           </div>
         </div>
       </Panel>
+
+      {pendingRevoke ? (
+        <ConfirmModal
+          title={t('account.devices.delete')}
+          body={t('account.devices.deleteCurrentConfirm')}
+          confirmLabel={t('account.devices.delete')}
+          destructive
+          busy={revoking}
+          onConfirm={() => void performRevoke(pendingRevoke)}
+          onClose={() => setPendingRevoke(null)}
+        />
+      ) : null}
     </div>
   );
 }

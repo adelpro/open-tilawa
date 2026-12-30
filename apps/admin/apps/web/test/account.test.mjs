@@ -38,7 +38,9 @@ describe('signed-in devices', () => {
 
   it('offers a delete action that forgets the device trust', () => {
     assert.match(account, /account\.devices\.delete/);
-    assert.match(account, /window\.confirm/);
+    assert.match(account, /ConfirmModal/);
+    assert.match(account, /account\.devices\.deleteCurrentConfirm/);
+    assert.equal(account.includes('window.confirm'), false);
     assert.match(account, /method: 'DELETE'/);
   });
 });

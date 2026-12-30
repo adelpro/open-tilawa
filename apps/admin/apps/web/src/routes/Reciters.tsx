@@ -1172,21 +1172,25 @@ export function Reciters(): ReactElement {
               : !providerRelease || newSeederIds.length === 0 || !newFolder.trim()
           }
         >
-            <div className="cluster" role="group" aria-label={t('reciters.addMode')}>
-              <Button
-                small
-                variant={addMode === 'manual' ? 'primary' : 'tertiary'}
-                onClick={() => setAddMode('manual')}
-              >
-                {t('reciters.modeManual')}
-              </Button>
-              <Button
-                small
-                variant={addMode === 'provider' ? 'primary' : 'tertiary'}
-                onClick={() => setAddMode('provider')}
-              >
-                {t('reciters.modeProvider')}
-              </Button>
+            <div>
+              <div className="segmented" role="group" aria-label={t('reciters.addMode')}>
+                <button
+                  type="button"
+                  className="segmented__item"
+                  aria-pressed={addMode === 'manual'}
+                  onClick={() => setAddMode('manual')}
+                >
+                  {t('reciters.modeManual')}
+                </button>
+                <button
+                  type="button"
+                  className="segmented__item"
+                  aria-pressed={addMode === 'provider'}
+                  onClick={() => setAddMode('provider')}
+                >
+                  {t('reciters.modeProvider')}
+                </button>
+              </div>
             </div>
 
             {addMode === 'provider' ? (

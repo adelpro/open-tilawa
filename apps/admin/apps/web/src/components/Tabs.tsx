@@ -36,12 +36,14 @@ export function Tabs<T extends string>({
     );
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0) return;
+    const rtl = document.documentElement.dir === 'rtl';
+    const forwardKey = rtl ? 'ArrowLeft' : 'ArrowRight';
     const next =
       event.key === 'Home'
         ? 0
         : event.key === 'End'
           ? buttons.length - 1
-          : (at + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+          : (at + (event.key === forwardKey ? 1 : -1) + buttons.length) % buttons.length;
     event.preventDefault();
     buttons[next]?.focus();
     buttons[next]?.click();

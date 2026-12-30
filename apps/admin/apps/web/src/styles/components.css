@@ -214,6 +214,7 @@
   justify-content: center;
   gap: var(--space-2);
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .btn:disabled {
@@ -435,7 +436,8 @@ select.field__select {
   }
   .reciter-filters .field__select,
   .reciter-filters .multi-select,
-  .reciter-filters .multi-select__button {
+  .reciter-filters .multi-select__button,
+  .usage-filters .field__select {
     width: 100%;
   }
 }
@@ -879,6 +881,9 @@ a.node-card__name:hover {
   background: var(--canvas-parchment);
 }
 .segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   appearance: none;
   border: 0;
   background: transparent;
@@ -1394,9 +1399,23 @@ button.chip[aria-pressed='true'] {
   gap: 1px;
 }
 
+.shell__prefs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .shell__account .locale-switch {
   margin: 0;
   padding: 0;
+}
+
+.shell__account .locale-switch__menu,
+.shell__account .theme-toggle__menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+  inset-inline-start: 0;
+  inset-inline-end: auto;
 }
 
 .shell__signout {
@@ -1588,7 +1607,8 @@ button.chip[aria-pressed='true'] {
 @media (pointer: coarse) {
   .locale-switch__trigger,
   .theme-toggle__trigger,
-  .field__reveal {
+  .field__reveal,
+  .site-sync__info {
     min-height: 44px;
     min-width: 44px;
   }
@@ -2170,20 +2190,7 @@ button.chip[aria-pressed='true'] {
 }
 
 .landing__feature {
-  animation: landing-reveal linear both;
-  animation-timeline: view();
-  animation-range: entry 0% entry 100%;
-}
-
-@keyframes landing-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  background: var(--canvas);
 }
 
 .landing__feature-icon {
@@ -2228,7 +2235,8 @@ button.chip[aria-pressed='true'] {
   box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.14);
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing__feature {
+  .landing__feature,
+  .landing__steps li {
     animation: none;
   }
 }
@@ -2254,9 +2262,6 @@ button.chip[aria-pressed='true'] {
   margin-bottom: var(--space-2);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--hairline);
-  animation: landing-reveal linear both;
-  animation-timeline: view();
-  animation-range: entry 0% entry 100%;
 }
 .landing__steps li:last-child {
   border-bottom: 0;
@@ -2655,9 +2660,9 @@ input[type='checkbox'] {
 .site-sync__info {
   appearance: none;
   border: 0;
-  padding: 2px;
-  width: 22px;
-  height: 22px;
+  padding: var(--space-1);
+  min-width: 36px;
+  min-height: 36px;
   border-radius: 50%;
   background: transparent;
   color: inherit;

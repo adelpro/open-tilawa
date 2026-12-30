@@ -76,7 +76,6 @@ export function SiteRebuildNotice({
       <Notice tone={tone}>
         <div className="stack stack--tight">
           <div className="cluster site-sync__head">
-            <Icon name="info" size={16} />
             <strong>{title}</strong>
             <button
               type="button"
@@ -84,7 +83,7 @@ export function SiteRebuildNotice({
               aria-label={t('reciters.site.infoTitle')}
               onClick={() => setInfo(true)}
             >
-              <Icon name="info" size={14} />
+              <Icon name="info" size={16} />
             </button>
           </div>
 

@@ -423,9 +423,9 @@ export function Usage(): ReactElement {
         </div>
       </header>
 
-      <div className="cluster" role="group" aria-label={t('usage.filters')}>
+      <div className="cluster usage-filters" role="group" aria-label={t('usage.filters')}>
         <select
-          className="field__select"
+          className="field__select field__select--auto"
           aria-label={t('usage.source')}
           value={filters.source}
           onChange={(event) =>
@@ -443,7 +443,7 @@ export function Usage(): ReactElement {
         </select>
 
         <select
-          className="field__select"
+          className="field__select field__select--auto"
           aria-label={t('usage.version')}
           value={filters.version}
           onChange={(event) =>
@@ -464,7 +464,7 @@ export function Usage(): ReactElement {
         </select>
 
         <select
-          className="field__select"
+          className="field__select field__select--auto"
           aria-label={t('usage.reciter')}
           value={filters.reciter}
           onChange={(event) =>

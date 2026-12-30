@@ -258,7 +258,7 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                 placeholder={t('admin.searchPlaceholder')}
               />
               <label className="field" style={{ minWidth: '8rem' }}>
-                <span className="label">{t('admin.role')}</span>
+                <span className="field__label">{t('admin.role')}</span>
                 <select
                   className="field__select"
                   value={roleFilter}
@@ -271,7 +271,7 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                 </select>
               </label>
               <label className="field" style={{ minWidth: '8rem' }}>
-                <span className="label">{t('common.status')}</span>
+                <span className="field__label">{t('common.status')}</span>
                 <select
                   className="field__select"
                   value={statusFilter}
@@ -358,7 +358,7 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
                               <span title={entry.status}>{t(STATUS_KEY[entry.status])}</span>
                             </Chip>
                           </td>
-                          <td className="num" data-label={t('admin.actions')}>
+                          <td data-label={t('admin.actions')}>
                             <span className="row__actions">
                               {canChangeRole ? (
                                 <Button

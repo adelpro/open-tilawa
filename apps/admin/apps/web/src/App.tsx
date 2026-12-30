@@ -40,6 +40,7 @@ import { Notice } from './components/Chip';
 import { SkeletonHeading, SkeletonRows } from './components/Skeleton';
 import { Icon } from './components/icons';
 import { LocaleSwitch } from './components/LocaleSwitch';
+import { ThemeToggle } from './components/ThemeToggle';
 
 /**
  * The app: a small router, a session, and a shell.
@@ -480,7 +481,10 @@ function AccountBlock({
           <span className="fine-print truncate">{user.email}</span>
         </span>
       </div>
-      <LocaleSwitch />
+      <div className="shell__prefs">
+        <LocaleSwitch />
+        <ThemeToggle />
+      </div>
       <button type="button" className="shell__signout" onClick={onSignOut}>
         <Icon name="logout" size={16} />
         <span>{t('nav.signOut')}</span>

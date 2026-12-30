@@ -40,8 +40,11 @@ export function RowMenu({
   useLayoutEffect(() => {
     if (!open || !button.current) return;
     const rect = button.current.getBoundingClientRect();
-    const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
-    const below = rect.bottom + MENU_HEIGHT < window.innerHeight;
+    const rtl = document.documentElement.dir === 'rtl';
+    const rawLeft = rtl ? rect.left : rect.right - MENU_WIDTH;
+    const left = Math.max(8, Math.min(rawLeft, window.innerWidth - MENU_WIDTH - 8));
+    const menuHeight = panel.current?.offsetHeight || MENU_HEIGHT;
+    const below = rect.bottom + menuHeight < window.innerHeight;
     setPosition(
       below
         ? { left, top: rect.bottom + 6 }
@@ -58,9 +61,31 @@ export function RowMenu({
       close();
     };
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      close();
-      button.current?.focus();
+      if (event.key === 'Escape') {
+        close();
+        button.current?.focus();
+        return;
+      }
+      if (event.key === 'Tab') {
+        close();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const menuItems = Array.from(
+        panel.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+      );
+      if (menuItems.length === 0) return;
+      const at = menuItems.indexOf(document.activeElement as HTMLButtonElement);
+      const next =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? menuItems.length - 1
+            : event.key === 'ArrowDown'
+              ? (at + 1) % menuItems.length
+              : (at - 1 + menuItems.length) % menuItems.length;
+      event.preventDefault();
+      menuItems[next]?.focus();
     };
     window.addEventListener('pointerdown', onPointer);
     window.addEventListener('keydown', onKey);
