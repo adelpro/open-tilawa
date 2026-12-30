@@ -10,6 +10,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { JWTAuthGuard } from '@/auth/guards/jwt.guard';
 import { AuthService } from '@/auth/auth.service';
 import { CurrentUser } from '@/auth/decorators/currentUser.decorator';
@@ -59,6 +60,7 @@ export class TwoFaController {
    * both enables the factor and issues the recovery set.
    */
   @UseGuards(TwoFaGuard)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('verify')
   async verify(
@@ -80,6 +82,7 @@ export class TwoFaController {
 
   /** The emailed fallback, for an authenticator that is lost. */
   @UseGuards(TwoFaGuard)
+  @Throttle({ default: { limit: 5, ttl: 900_000 } })
   @HttpCode(HttpStatus.ACCEPTED)
   @Post('email-code')
   async requestEmailCode(@TwoFaUser() actor: TwoFaActor) {
@@ -90,6 +93,7 @@ export class TwoFaController {
   }
 
   @UseGuards(TwoFaGuard)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('email-code/verify')
   async verifyEmailCode(
@@ -111,6 +115,7 @@ export class TwoFaController {
   }
 
   @UseGuards(TwoFaGuard)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('recovery')
   async redeemRecovery(
@@ -138,6 +143,7 @@ export class TwoFaController {
 
   /** Turning the factor off takes the password and a current code. */
   @UseGuards(JWTAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('disable')
   async disable(@CurrentUser('id') id: string | number, @Body() body: TwoFaDisableDTO) {
@@ -146,6 +152,7 @@ export class TwoFaController {
 
   /** A new recovery set, only with a current authenticator code in hand. */
   @UseGuards(JWTAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('recovery/regenerate')
   async regenerate(@CurrentUser('id') id: string | number, @Body() body: TwoFaRegenerateDTO) {

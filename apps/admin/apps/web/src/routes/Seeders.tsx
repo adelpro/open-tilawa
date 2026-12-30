@@ -419,6 +419,7 @@ export function Seeders(): ReactElement {
                 id={id}
                 value={newUrl}
                 onChange={(event) => setNewUrl(event.target.value)}
+                dir="ltr"
                 placeholder="http://node.tailnet.ts.net:8085"
               />
             )}
@@ -453,8 +454,9 @@ export function Seeders(): ReactElement {
           {/* The same disclosure TURN uses, because "install it first" is the same
                 problem: the command is copy-paste, and the password is printed once. */}
           <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-              {t('seeders.deployTitle')}
+            <summary className="disclosure__summary">
+              <span>{t('seeders.deployTitle')}</span>
+              <Icon name="down" size={16} className="panel__chevron" />
             </summary>
             <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
               <p className="body muted">{t('seeders.deployHint')}</p>
@@ -537,7 +539,12 @@ export function Seeders(): ReactElement {
           </Field>
           <Field label={t('seeders.url')} hint={t('seeders.urlHint')}>
             {(id) => (
-              <Input id={id} value={editUrl} onChange={(event) => setEditUrl(event.target.value)} />
+              <Input
+                id={id}
+                value={editUrl}
+                onChange={(event) => setEditUrl(event.target.value)}
+                dir="ltr"
+              />
             )}
           </Field>
           <Field label={t('seeders.adminUser')} hint={t('seeders.credentialsKeepHint')}>

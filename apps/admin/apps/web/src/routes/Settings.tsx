@@ -288,6 +288,7 @@ export function Settings(): ReactElement {
                     id={id}
                     value={form.host}
                     onChange={(event) => setForm({ ...form, host: event.target.value })}
+                    dir="ltr"
                     placeholder="smtp.example.com"
                     autoComplete="off"
                   />
@@ -338,6 +339,7 @@ export function Settings(): ReactElement {
                     id={id}
                     value={form.from}
                     onChange={(event) => setForm({ ...form, from: event.target.value })}
+                    dir="ltr"
                     autoComplete="off"
                   />
                 )}

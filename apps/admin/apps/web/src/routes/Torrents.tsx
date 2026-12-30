@@ -566,7 +566,9 @@ export function Torrents({ seederId }: { seederId?: string }): ReactElement {
                             <span className="row__label">{torrent.name}</span>
                             <span className="row__id">{torrent.infoHash}</span>
                           </td>
-                          <td className="num">{bytes(torrent.size, locale)}</td>
+                          <td className="num">
+                            <bdi dir="ltr">{bytes(torrent.size, locale)}</bdi>
+                          </td>
                           <td>
                             <Chip tone={state === 'healthy' ? 'ok' : 'notice'}>
                               {t(

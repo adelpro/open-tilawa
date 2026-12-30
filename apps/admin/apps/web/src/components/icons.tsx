@@ -4,7 +4,10 @@ import {
   CaretDownIcon,
   CaretLeftIcon,
   CaretUpIcon,
+  ChartBarIcon,
   CheckIcon,
+  CircleNotchIcon,
+  DatabaseIcon,
   DesktopIcon,
   EnvelopeIcon,
   EyeIcon,
@@ -22,6 +25,7 @@ import {
   SignOutIcon,
   SunIcon,
   UserIcon,
+  WrenchIcon,
   XIcon,
 } from '@phosphor-icons/react';
 import type { Icon as PhosphorGlyph } from '@phosphor-icons/react';
@@ -63,7 +67,10 @@ export type IconName =
   | 'info'
   | 'pulse'
   | 'up'
-  | 'down';
+  | 'down'
+  | 'chart'
+  | 'database'
+  | 'wrench';
 
 const GLYPHS: Record<IconName, PhosphorGlyph> = {
   back: CaretLeftIcon,
@@ -89,6 +96,9 @@ const GLYPHS: Record<IconName, PhosphorGlyph> = {
   pulse: PulseIcon,
   up: CaretUpIcon,
   down: CaretDownIcon,
+  chart: ChartBarIcon,
+  database: DatabaseIcon,
+  wrench: WrenchIcon,
 };
 
 export function Icon({
@@ -178,20 +188,12 @@ export function GitHubMark({ size = 18 }: { size?: number }): ReactElement {
  */
 export function Spinner({ size = 14 }: { size?: number }): ReactElement {
   return (
-    <svg
-      className="spinner"
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.5}
-      strokeLinecap="round"
+    <CircleNotchIcon
+      className="icon spinner"
+      size={size}
+      weight="regular"
       aria-hidden="true"
       focusable="false"
-    >
-      <circle cx="12" cy="12" r="9" opacity="0.25" />
-      <path d="M12 3a9 9 0 0 1 9 9" />
-    </svg>
+    />
   );
 }

@@ -574,8 +574,9 @@ export function Reciters(): ReactElement {
     }
   }
 
-  async function fetchMetadata(): Promise<void> {
-    if (fetchNode === null || !newMagnet.trim()) return;
+  async function fetchMetadata(target: 'add' | 'edit' = 'add'): Promise<void> {
+    const sourceMagnet = (target === 'edit' ? editMagnet : newMagnet).trim();
+    if (fetchNode === null || !sourceMagnet) return;
     setBusy('fetch');
     setError(null);
     try {
@@ -585,12 +586,19 @@ export function Reciters(): ReactElement {
         size: number;
         files: number;
         magnet: string;
-      }>(`/seeders/${fetchNode}/metadata`, { method: 'POST', body: { magnet: newMagnet.trim() } });
-      setNewName(info.name);
-      setNewInfohash(info.infoHash);
-      setNewMagnet(info.magnet);
-      setNewFileCount(String(info.files));
-      setNewSizeGb((info.size / 1024 ** 3).toFixed(2));
+      }>(`/seeders/${fetchNode}/metadata`, { method: 'POST', body: { magnet: sourceMagnet } });
+      if (target === 'edit') {
+        if (!editName.trim()) setEditName(info.name);
+        setEditInfohash(info.infoHash);
+        setEditMagnet(info.magnet);
+        setEditSizeGb((info.size / 1024 ** 3).toFixed(2));
+      } else {
+        setNewName(info.name);
+        setNewInfohash(info.infoHash);
+        setNewMagnet(info.magnet);
+        setNewFileCount(String(info.files));
+        setNewSizeGb((info.size / 1024 ** 3).toFixed(2));
+      }
       setMessage(t('reciters.fetched'));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('reciters.fetchFailed'));
@@ -904,6 +912,18 @@ export function Reciters(): ReactElement {
                   id={id}
                   value={editInfohash}
                   onChange={(event) => setEditInfohash(event.target.value)}
+                  dir="ltr"
+                />
+              )}
+            </Field>
+            <Field label={t('reciters.magnet')} hint={t('reciters.magnetHint')}>
+              {(id) => (
+                <Input
+                  id={id}
+                  value={editMagnet}
+                  onChange={(event) => setEditMagnet(event.target.value)}
+                  dir="ltr"
+                  placeholder="magnet:?xt=urn:btih:…"
                 />
               )}
             </Field>
@@ -911,15 +931,15 @@ export function Reciters(): ReactElement {
               <Button
                 variant="secondary"
                 small
-                onClick={() => void fetchMetadata()}
+                onClick={() => void fetchMetadata('edit')}
                 busy={busy === 'fetch'}
-                disabled={!newMagnet.trim() || fetchNode === null}
+                disabled={!editMagnet.trim() || fetchNode === null}
               >
                 {t('reciters.fetch')}
               </Button>
               {nodes && nodes.length > 0 ? (
                 <select
-                  className="field__select"
+                  className="field__select field__select--auto"
                   aria-label={t('reciters.fetchNode')}
                   value={fetchNode ?? ''}
                   onChange={(event) => setFetchNode(Number(event.target.value))}
@@ -932,15 +952,6 @@ export function Reciters(): ReactElement {
                 </select>
               ) : null}
             </div>
-            <Field label={t('reciters.magnet')} hint={t('reciters.magnetHint')}>
-              {(id) => (
-                <Input
-                  id={id}
-                  value={editMagnet}
-                  onChange={(event) => setEditMagnet(event.target.value)}
-                />
-              )}
-            </Field>
             <Field label={t('reciters.size')} hint={t('reciters.sizeHint')}>
               {(id) => (
                 <Input
@@ -1013,7 +1024,9 @@ export function Reciters(): ReactElement {
                           )}
                         </Chip>
                       </td>
-                      <td className="num">{bytes(node.freeBytes, locale)}</td>
+                      <td className="num">
+                        <bdi dir="ltr">{bytes(node.freeBytes, locale)}</bdi>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1331,6 +1344,18 @@ export function Reciters(): ReactElement {
                       id={id}
                       value={newInfohash}
                       onChange={(event) => setNewInfohash(event.target.value)}
+                      dir="ltr"
+                    />
+                  )}
+                </Field>
+                <Field label={t('reciters.magnet')} hint={t('reciters.magnetHint')}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={newMagnet}
+                      onChange={(event) => setNewMagnet(event.target.value)}
+                      dir="ltr"
+                      placeholder="magnet:?xt=urn:btih:…"
                     />
                   )}
                 </Field>
@@ -1338,7 +1363,7 @@ export function Reciters(): ReactElement {
                   <Button
                     variant="secondary"
                     small
-                    onClick={() => void fetchMetadata()}
+                    onClick={() => void fetchMetadata('add')}
                     busy={busy === 'fetch'}
                     disabled={!newMagnet.trim() || fetchNode === null}
                   >
@@ -1346,7 +1371,7 @@ export function Reciters(): ReactElement {
                   </Button>
                   {nodes && nodes.length > 0 ? (
                     <select
-                      className="field__select"
+                      className="field__select field__select--auto"
                       aria-label={t('reciters.fetchNode')}
                       value={fetchNode ?? ''}
                       onChange={(event) => setFetchNode(Number(event.target.value))}
@@ -1359,16 +1384,6 @@ export function Reciters(): ReactElement {
                     </select>
                   ) : null}
                 </div>
-                <Field label={t('reciters.magnet')} hint={t('reciters.magnetHint')}>
-                  {(id) => (
-                    <Input
-                      id={id}
-                      value={newMagnet}
-                      onChange={(event) => setNewMagnet(event.target.value)}
-                      placeholder="magnet:?xt=urn:btih:…"
-                    />
-                  )}
-                </Field>
               </>
             ) : (
               <>
@@ -1593,13 +1608,17 @@ export function Reciters(): ReactElement {
                 {sorted.map((reciter) => (
                   <tr key={reciter.id}>
                     <td>
-                      <span className="row__label">{reciter.nameAr ?? reciter.name}</span>
-                      {reciter.nameAr ? (
-                        <span className="row__id" dir="ltr">
-                          {reciter.name}
-                        </span>
-                      ) : null}
-                      {!reciter.published ? <Chip tone="notice">{t('reciters.hidden')}</Chip> : null}
+                      <div className="row__cell">
+                        <span className="row__label">{reciter.nameAr ?? reciter.name}</span>
+                        {reciter.nameAr ? (
+                          <span className="row__id" dir="ltr">
+                            {reciter.name}
+                          </span>
+                        ) : null}
+                        {!reciter.published ? (
+                          <Chip tone="notice">{t('reciters.hidden')}</Chip>
+                        ) : null}
+                      </div>
                     </td>
                     <td>
                       <Chip tone={isUnclassified(reciter.riwaya) ? 'notice' : 'info'}>
@@ -1649,14 +1668,20 @@ export function Reciters(): ReactElement {
                     </td>
                     <td>
                       {reciter.infohash ? (
-                        <span className="row__id">{reciter.infohash.slice(0, 16)}…</span>
+                        <span className="row__id" dir="ltr">
+                          {reciter.infohash.slice(0, 16)}…
+                        </span>
                       ) : (
                         <span className="body muted">{t('reciters.notSeededYet')}</span>
                       )}
                     </td>
                     <td className="num">{reciter.fileCount}</td>
                     <td className="num">
-                      {reciter.sizeBytes === null ? '—' : bytes(reciter.sizeBytes, locale)}
+                      {reciter.sizeBytes === null ? (
+                        '—'
+                      ) : (
+                        <bdi dir="ltr">{bytes(reciter.sizeBytes, locale)}</bdi>
+                      )}
                     </td>
                     <td>
                       <Chip

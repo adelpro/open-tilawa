@@ -204,6 +204,7 @@ export function Turns(): ReactElement {
                   id={id}
                   value={newHost}
                   onChange={(event) => setNewHost(event.target.value)}
+                  dir="ltr"
                   placeholder="turn.example.com"
                 />
               )}
@@ -260,8 +261,9 @@ export function Turns(): ReactElement {
             </p>
 
             <details>
-              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-                {t('turns.deployTitle')}
+              <summary className="disclosure__summary">
+                <span>{t('turns.deployTitle')}</span>
+                <Icon name="down" size={16} className="panel__chevron" />
               </summary>
               <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
                 <p className="body muted">{t('turns.deployHint')}</p>
@@ -316,6 +318,7 @@ export function Turns(): ReactElement {
                   id={id}
                   value={editHost}
                   onChange={(event) => setEditHost(event.target.value)}
+                  dir="ltr"
                 />
               )}
             </Field>

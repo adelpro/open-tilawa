@@ -167,6 +167,7 @@ export function Tools(): ReactElement {
                 id={id}
                 value={magnet}
                 onChange={(event) => setMagnet(event.target.value)}
+                dir="ltr"
                 placeholder="magnet:?xt=urn:btih:…"
               />
             )}

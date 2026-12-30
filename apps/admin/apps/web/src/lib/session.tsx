@@ -28,6 +28,7 @@ export interface Me {
 interface SessionValue {
   user: Me | null;
   loading: boolean;
+  error: string | null;
   refresh(): Promise<Me | null>;
   signOut(): Promise<void>;
 }
@@ -44,6 +45,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }): ReactElement {
   const [user, setUser] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async (): Promise<Me | null> => {
     try {
@@ -54,17 +56,21 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
       // belonged and crashed the shell on `name.split` — a blank page instead of a
       // sign-in screen. A payload without an id is a signed-out state.
       if (!me || typeof me !== 'object' || typeof me.id !== 'number') {
+        setError(null);
         setUser(null);
         return null;
       }
+      setError(null);
       setUser(me);
       return me;
-    } catch (error) {
-      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+    } catch (caught) {
+      if (caught instanceof ApiError && (caught.status === 401 || caught.status === 403)) {
+        setError(null);
         setUser(null);
         return null;
       }
-      throw error;
+      setError(caught instanceof Error ? caught.message : 'Service unavailable');
+      return null;
     } finally {
       setLoading(false);
     }
@@ -78,13 +84,14 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactEle
     try {
       await api('/auth/signout', { method: 'POST' });
     } finally {
+      setError(null);
       setUser(null);
     }
   }, []);
 
   const value = useMemo<SessionValue>(
-    () => ({ user, loading, refresh, signOut }),
-    [user, loading, refresh, signOut],
+    () => ({ user, loading, error, refresh, signOut }),
+    [user, loading, error, refresh, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

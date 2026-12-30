@@ -35,6 +35,8 @@ import { Torrents } from './routes/Torrents';
 import { Usage } from './routes/Usage';
 import { Reciters } from './routes/Reciters';
 import { Avatar } from './components/Avatar';
+import { Button } from './components/Button';
+import { Notice } from './components/Chip';
 import { SkeletonHeading, SkeletonRows } from './components/Skeleton';
 import { Icon } from './components/icons';
 import { LocaleSwitch } from './components/LocaleSwitch';
@@ -62,7 +64,7 @@ export function App(): ReactElement {
 
 function Screens(): ReactElement {
   const { path, segments } = useRouter();
-  const { user, loading, signOut } = useSession();
+  const { user, loading, error: sessionError, refresh, signOut } = useSession();
   const { t } = useI18n();
   const [first, second] = segments;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -234,6 +236,25 @@ function Screens(): ReactElement {
     if (first === 'help') return <Help />;
     if (first === 'privacy') return <Privacy />;
     if (first === 'terms') return <Terms />;
+    if (sessionError) {
+      return (
+        <main id="main" className="auth">
+          <div className="auth__card stack">
+            <Notice tone="bad">{sessionError}</Notice>
+            <div>
+              <Button
+                icon={<Icon name="refresh" />}
+                onClick={() => {
+                  void refresh();
+                }}
+              >
+                {t('usage.retry')}
+              </Button>
+            </div>
+          </div>
+        </main>
+      );
+    }
     return <SignIn />;
   }
 

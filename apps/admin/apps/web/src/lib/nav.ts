@@ -25,7 +25,7 @@ export function navItemsFor(role: AppRole | null): NavEntry[] {
     { to: '/console/turns', labelKey: 'nav.turns', icon: 'globe', group: 'workspace' },
     { to: '/console/reciters', labelKey: 'nav.reciters', icon: 'user', group: 'workspace' },
     { to: '/console/status', labelKey: 'nav.status', icon: 'pulse', group: 'workspace' },
-    { to: '/console/tools', labelKey: 'nav.tools', icon: 'key', group: 'workspace' },
+    { to: '/console/tools', labelKey: 'nav.tools', icon: 'wrench', group: 'workspace' },
     { to: '/console/account', labelKey: 'nav.account', icon: 'settings', group: 'workspace' },
     { to: '/help', labelKey: 'nav.help', icon: 'info', group: 'workspace' },
   ];
@@ -47,7 +47,7 @@ export function navItemsFor(role: AppRole | null): NavEntry[] {
     items.push({
       to: '/console/backups',
       labelKey: 'nav.backups',
-      icon: 'down',
+      icon: 'database',
       group: 'admin',
     });
   }
@@ -58,7 +58,7 @@ export function navItemsFor(role: AppRole | null): NavEntry[] {
     items.push({
       to: '/console/usage',
       labelKey: 'nav.usage',
-      icon: 'eye',
+      icon: 'chart',
       group: 'admin',
     });
   }

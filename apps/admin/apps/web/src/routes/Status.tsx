@@ -185,6 +185,7 @@ export function Status(): ReactElement {
                 id={id}
                 value={url}
                 onChange={(event) => setUrl(event.target.value)}
+                dir="ltr"
                 placeholder="https://example.com/health"
               />
             )}

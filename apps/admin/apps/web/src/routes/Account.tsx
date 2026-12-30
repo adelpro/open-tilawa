@@ -16,7 +16,7 @@ import { AsyncButton } from '../components/AsyncButton';
 import { Field, Input } from '../components/Field';
 import { PasswordField } from '../components/fields';
 import { Chip, Notice } from '../components/Chip';
-import { GoogleMark, GitHubMark } from '../components/icons';
+import { Icon, GoogleMark, GitHubMark } from '../components/icons';
 import { Panel } from '../components/Panel';
 import { PaletteSelect } from '../components/PaletteSelect';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -601,8 +601,9 @@ export function Account(): ReactElement {
           <div className="stack">
             <p className="body muted">{t('account.twofa.enabledBody')}</p>
             <details>
-              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-                {t('account.twofa.disableTitle')}
+              <summary className="disclosure__summary">
+                <span>{t('account.twofa.disableTitle')}</span>
+                <Icon name="down" size={16} className="panel__chevron" />
               </summary>
               <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
                 <p className="fine-print">{t('account.twofa.disableBody')}</p>

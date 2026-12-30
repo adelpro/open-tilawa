@@ -382,6 +382,7 @@ export function BackupSources(): ReactElement {
                 id={id}
                 value={form.host}
                 onChange={(event) => setForm({ ...form, host: event.target.value })}
+                dir="ltr"
               />
             )}
           </Field>
@@ -412,6 +413,7 @@ export function BackupSources(): ReactElement {
                 id={id}
                 value={form.remoteDir}
                 onChange={(event) => setForm({ ...form, remoteDir: event.target.value })}
+                dir="ltr"
               />
             )}
           </Field>

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useI18n, type MessageKey } from '../lib/i18n';
 import { Panel } from '../components/Panel';
 import { CopyLine } from '../components/CopyLine';
+import { Icon } from '../components/icons';
 
 /**
  * The diagrams live in the repo, not in the bundle: they explain the box, and the
@@ -63,7 +64,10 @@ export function Help(): ReactElement {
       {sections.map((s) => (
         <Panel key={s.titleKey}>
           <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t(s.titleKey)}</summary>
+            <summary className="disclosure__summary">
+              <span>{t(s.titleKey)}</span>
+              <Icon name="down" size={16} className="panel__chevron" />
+            </summary>
             <p className="body" style={{ marginTop: 'var(--space-3)' }}>
               {t(s.bodyKey)}
             </p>
@@ -76,7 +80,10 @@ export function Help(): ReactElement {
 
       <Panel>
         <details open>
-          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('help.seeder.title')}</summary>
+          <summary className="disclosure__summary">
+            <span>{t('help.seeder.title')}</span>
+            <Icon name="down" size={16} className="panel__chevron" />
+          </summary>
           <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
             <ol className="stack">
               <li className="body">{t('help.seeder.step1')}</li>
@@ -123,7 +130,10 @@ export function Help(): ReactElement {
 
       <Panel>
         <details>
-          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('help.turn.title')}</summary>
+          <summary className="disclosure__summary">
+            <span>{t('help.turn.title')}</span>
+            <Icon name="down" size={16} className="panel__chevron" />
+          </summary>
           <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
             <ol className="stack">
               <li className="body">{t('help.turn.step1')}</li>
@@ -154,8 +164,9 @@ export function Help(): ReactElement {
 
       <Panel>
         <details>
-          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-            {t('help.publish.title')}
+          <summary className="disclosure__summary">
+            <span>{t('help.publish.title')}</span>
+            <Icon name="down" size={16} className="panel__chevron" />
           </summary>
           <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
             <ol className="stack">

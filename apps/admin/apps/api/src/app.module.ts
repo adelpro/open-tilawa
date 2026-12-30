@@ -38,7 +38,7 @@ import { envValidate } from './config/env/env.validate';
       envFilePath: [`.env.${process.env.NODE_ENV ?? 'development'}`, '.env'],
       validate: envValidate,
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 240 }]),
     StoreModule,
     UsersModule,
     AuthModule,

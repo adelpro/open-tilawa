@@ -306,7 +306,7 @@ export function AdminConsole({ isSuper }: { isSuper: boolean }): ReactElement {
               <p className="body muted">{t('admin.noUsers')}</p>
             ) : (
               <div className="table-scroll">
-                <table className="table table--wide">
+                <table className="table table--wide table--cards">
                   <thead>
                     <tr>
                       <th>{t('common.name')}</th>
