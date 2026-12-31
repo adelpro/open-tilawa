@@ -103,6 +103,12 @@ export default function AboutPage() {
             </div>
           </Fold>
 
+          <Fold id="follow-along" title={about.followAlong.title}>
+            <p className="mt-3 text-[1rem] leading-relaxed text-muted">{about.followAlong.p1}</p>
+            <p className="mt-3 text-[1rem] leading-relaxed text-muted">{about.followAlong.p2}</p>
+            <p className="mt-3 text-[1rem] leading-relaxed text-muted">{about.followAlong.p3}</p>
+          </Fold>
+
           <Fold id="faq" title={about.faq.title}>
             <dl className="mt-4 space-y-5">
               {about.faq.items.map((item) => (

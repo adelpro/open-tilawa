@@ -37,6 +37,16 @@ export interface Reciter {
   releaseId: string | null;
   /** Itqan folder slug; '' when the provider has no variants. */
   variant: string | null;
+  publisherName: string | null;
+  contentLicense: string | null;
+  tariqCode: string | null;
+  mediaBackupBase: string | null;
+  timingProvider: ProviderId | null;
+  timingRelease: string | null;
+  timingEdition: 'hafs' | 'warsh' | null;
+  timingSurahs: number;
+  timingVerified: boolean;
+  timingUpdatedAt: string | null;
   importState: 'downloading' | 'seeding' | 'failed' | null;
   importProgress: number;
   importError: string | null;
@@ -302,6 +312,16 @@ export class RecitersService {
       reciterId: (r.provider_reciter_id as string | null) ?? null,
       releaseId: (r.provider_release_id as string | null) ?? null,
       variant: (r.provider_variant as string | null) || null,
+      publisherName: (r.publisher_name as string | null) ?? null,
+      contentLicense: (r.content_license as string | null) ?? null,
+      tariqCode: (r.tariq_code as string | null) ?? null,
+      mediaBackupBase: (r.media_backup_base as string | null) ?? null,
+      timingProvider: (r.timing_provider as ProviderId | null) ?? null,
+      timingRelease: (r.timing_release as string | null) ?? null,
+      timingEdition: (r.timing_edition as 'hafs' | 'warsh' | null) ?? null,
+      timingSurahs: Number(r.timing_surahs ?? 0),
+      timingVerified: Boolean(r.timing_verified),
+      timingUpdatedAt: (r.timing_updated_at as string | null) ?? null,
       importState: (r.import_state as Reciter['importState']) ?? null,
       importProgress: (r.import_progress as number | null) ?? 0,
       importError: (r.import_error as string | null) ?? null,
@@ -325,6 +345,10 @@ export class RecitersService {
     reciterId?: string | null;
     releaseId?: string | null;
     variant?: string | null;
+    publisherName?: string | null;
+    contentLicense?: string | null;
+    tariqCode?: string | null;
+    mediaBackupBase?: string | null;
   }): Reciter {
     const infohash = (input.infohash ?? '').trim();
     const magnet = (input.magnet ?? '').trim();
@@ -343,8 +367,9 @@ export class RecitersService {
       .prepare(
         `INSERT INTO reciters
            (name, name_ar, riwaya, infohash, magnet, file_count, size_bytes, published, slug,
-            provider, provider_reciter_id, provider_release_id, provider_variant, surahs)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            provider, provider_reciter_id, provider_release_id, provider_variant, surahs,
+            publisher_name, content_license, tariq_code, media_backup_base)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.name,
@@ -361,6 +386,10 @@ export class RecitersService {
         input.releaseId ?? null,
         input.variant ?? '',
         encodeSurahs(input.surahs),
+        input.publisherName ?? null,
+        input.contentLicense ?? null,
+        input.tariqCode ?? null,
+        input.mediaBackupBase ?? null,
       );
     if (infohash) {
       this.db
@@ -391,6 +420,10 @@ export class RecitersService {
       reciterId?: string | null;
       releaseId?: string | null;
       variant?: string | null;
+      publisherName?: string | null;
+      contentLicense?: string | null;
+      tariqCode?: string | null;
+      mediaBackupBase?: string | null;
     },
   ): Reciter | null {
     const current = this.get(id);
@@ -432,6 +465,10 @@ export class RecitersService {
     if (input.reciterId !== undefined) put('provider_reciter_id', input.reciterId?.trim() || null);
     if (input.releaseId !== undefined) put('provider_release_id', input.releaseId?.trim() || null);
     if (input.variant !== undefined) put('provider_variant', input.variant?.trim() || '');
+    if (input.publisherName !== undefined) put('publisher_name', input.publisherName?.trim() || null);
+    if (input.contentLicense !== undefined) put('content_license', input.contentLicense?.trim() || null);
+    if (input.tariqCode !== undefined) put('tariq_code', input.tariqCode?.trim() || null);
+    if (input.mediaBackupBase !== undefined) put('media_backup_base', input.mediaBackupBase?.trim() || null);
 
     // A form save that repeats the same ids must not cancel an import that is
     // already running. Clear the job only when the link actually changes.
@@ -604,6 +641,36 @@ export class RecitersService {
     return this.get(id);
   }
 
+
+  updateTimings(
+    id: number,
+    input: {
+      timingProvider: ProviderId | null;
+      timingRelease: string | null;
+      timingEdition: 'hafs' | 'warsh' | null;
+      timingSurahs: number;
+      timingVerified: boolean;
+      timingUpdatedAt: string | null;
+    },
+  ): Reciter | null {
+    this.db
+      .prepare(
+        `UPDATE reciters
+            SET timing_provider = ?, timing_release = ?, timing_edition = ?,
+                timing_surahs = ?, timing_verified = ?, timing_updated_at = ?
+          WHERE id = ?`,
+      )
+      .run(
+        input.timingProvider,
+        input.timingRelease,
+        input.timingEdition,
+        Math.max(0, Math.floor(input.timingSurahs)),
+        input.timingVerified ? 1 : 0,
+        input.timingUpdatedAt,
+        id,
+      );
+    return this.get(id);
+  }
 
   get(id: number): Reciter | null {
     const r = this.db.prepare('SELECT * FROM reciters WHERE id = ?').get(id) as any;

@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ItqanProvider } from './itqan/itqan.provider';
 import { Mp3QuranProvider } from './mp3quran/mp3quran.provider';
-import { QuranFoundationProvider } from './quranfoundation/quranfoundation.provider';
 import type { ProviderId, ReciterProvider } from './provider.types';
 
 /** The one place a provider id becomes a module. */
@@ -9,15 +8,10 @@ import type { ProviderId, ReciterProvider } from './provider.types';
 export class ProviderRegistry {
   private readonly providers: Map<ProviderId, ReciterProvider>;
 
-  constructor(
-    itqan: ItqanProvider,
-    mp3quran: Mp3QuranProvider,
-    quranfoundation: QuranFoundationProvider,
-  ) {
+  constructor(itqan: ItqanProvider, mp3quran: Mp3QuranProvider) {
     this.providers = new Map<ProviderId, ReciterProvider>([
       [itqan.id, itqan],
       [mp3quran.id, mp3quran],
-      [quranfoundation.id, quranfoundation],
     ]);
   }
 

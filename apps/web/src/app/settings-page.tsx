@@ -3,7 +3,14 @@ import type { ReactNode } from 'react';
 import Icon from '@/components/icons';
 import Link from '@/components/link';
 import ThemeSelect from '@/components/theme-select';
-import { PLAYBACK_RATES } from '@/hooks/use-persistence';
+import {
+  HAFS_FONTS,
+  PLAYBACK_RATES,
+  WARSH_FONTS,
+  WORD_LEAD_OPTIONS,
+  type HafsFont,
+  type WarshFont,
+} from '@/hooks/use-persistence';
 import { useLocale } from '@/hooks/use-locale';
 import type { Theme } from '@/hooks/use-theme';
 import type { Contrast } from '@/utils/contrast';
@@ -61,6 +68,16 @@ export default function SettingsPage({
   onSleep,
   shares,
   onShares,
+  followAlong,
+  onFollowAlong,
+  followAlongAhkam,
+  onFollowAlongAhkam,
+  hafsFont,
+  onHafsFont,
+  warshFont,
+  onWarshFont,
+  wordLeadMs,
+  onWordLeadMs,
 }: {
   theme: Theme;
   onTheme: (theme: Theme) => void;
@@ -79,6 +96,16 @@ export default function SettingsPage({
   onSleep: (minutes: number) => void;
   shares: boolean;
   onShares: (allowed: boolean) => void;
+  followAlong: boolean;
+  onFollowAlong: (enabled: boolean) => void;
+  followAlongAhkam: boolean;
+  onFollowAlongAhkam: (enabled: boolean) => void;
+  hafsFont: HafsFont;
+  onHafsFont: (font: HafsFont) => void;
+  warshFont: WarshFont;
+  onWarshFont: (font: WarshFont) => void;
+  wordLeadMs: number;
+  onWordLeadMs: (ms: number) => void;
 }) {
   const { t } = useLocale();
 
@@ -236,6 +263,97 @@ export default function SettingsPage({
                 {t.shapes[value]}
               </button>
             ))}
+          </Group>
+
+          <Group
+            icon={<Icon name="article" size={20} />}
+            title={t.followAlong.title}
+            hint={t.followAlong.hint}
+          >
+            {[true, false].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                onClick={() => onFollowAlong(value)}
+                aria-pressed={followAlong === value}
+                className={cn(chip, followAlong === value ? chipOn : chipOff)}
+              >
+                {value ? t.followAlong.on : t.followAlong.off}
+              </button>
+            ))}
+            <p className="w-full pt-1 text-[0.875rem] leading-relaxed text-muted">
+              {t.followAlong.riwayaNote}
+            </p>
+            {followAlong ? (
+              <div className="mt-3 flex w-full flex-col gap-4 border-t border-line/60 pt-4">
+                <div>
+                  <p className="text-[0.875rem] font-semibold text-ink">{t.followAlong.ahkam}</p>
+                  <p className="mt-1 text-[0.875rem] text-muted">{t.followAlong.ahkamHint}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {[true, false].map((value) => (
+                      <button
+                        key={String(value)}
+                        type="button"
+                        onClick={() => onFollowAlongAhkam(value)}
+                        aria-pressed={followAlongAhkam === value}
+                        className={cn(chip, followAlongAhkam === value ? chipOn : chipOff)}
+                      >
+                        {value ? t.followAlong.on : t.followAlong.off}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[0.875rem] font-semibold text-ink">{t.followAlong.hafsFont}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {HAFS_FONTS.map((font) => (
+                      <button
+                        key={font}
+                        type="button"
+                        onClick={() => onHafsFont(font)}
+                        aria-pressed={hafsFont === font}
+                        className={cn(chip, hafsFont === font ? chipOn : chipOff)}
+                      >
+                        {font === 'digitalkhatt' ? t.followAlong.fontDigitalKhatt : t.followAlong.fontAmiri}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[0.875rem] font-semibold text-ink">{t.followAlong.warshFont}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {WARSH_FONTS.map((font) => (
+                      <button
+                        key={font}
+                        type="button"
+                        onClick={() => onWarshFont(font)}
+                        aria-pressed={warshFont === font}
+                        className={cn(chip, warshFont === font ? chipOn : chipOff)}
+                      >
+                        {font === 'kfgqpc-warsh' ? t.followAlong.fontWarsh : t.followAlong.fontAmiri}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[0.875rem] font-semibold text-ink">{t.followAlong.lead}</p>
+                  <p className="mt-1 text-[0.875rem] text-muted">{t.followAlong.leadHint}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {WORD_LEAD_OPTIONS.map((ms) => (
+                      <button
+                        key={ms}
+                        type="button"
+                        onClick={() => onWordLeadMs(ms)}
+                        aria-pressed={wordLeadMs === ms}
+                        className={cn(chip, wordLeadMs === ms ? chipOn : chipOff)}
+                      >
+                        {t.followAlong.leadOption(ms)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </Group>
 
           <Group

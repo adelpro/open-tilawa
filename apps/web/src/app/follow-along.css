@@ -1,0 +1,195 @@
+/* Self-hosted Qur'an scripture fonts (follow-along mode). */
+@font-face {
+  font-family: 'AyatMarker';
+  src: url('/fonts/ayat-quran-2.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DigitalKhatt Madina';
+  src: url('/fonts/digitalkhatt-madina.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'KFGQPC Warsh';
+  src: url('/fonts/kfgqpc-warsh.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/fonts/amiri-regular.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* Tajweed ahkam tokens live ONLY on :root / [data-theme='dark'], never inside
+   [data-palette] or [data-contrast='more'] blocks (locked by palettes.test.ts). */
+:root {
+  --tajweed-madd: #b86f08;
+  --tajweed-ghunnah: #1a7a74;
+  --tajweed-qalqalah: #b33030;
+  --tajweed-idgham: #5645ad;
+  --tajweed-ikhfa: #1f5ca0;
+  --tajweed-iqlab: #943d7d;
+  --tajweed-hamz: #2b6b16;
+  --tajweed-taqlil: #a33f06;
+  --tajweed-lam-raa: #1a4b8c;
+  --tajweed-wasl: #76808f;
+  --tajweed-shams: #8c7a26;
+  --tajweed-silent: #6d7582;
+}
+
+[data-theme='dark'] {
+  --tajweed-madd: #f0b956;
+  --tajweed-ghunnah: #6ed0c9;
+  --tajweed-qalqalah: #f08383;
+  --tajweed-idgham: #b2a3f5;
+  --tajweed-ikhfa: #83b7f2;
+  --tajweed-iqlab: #e8a3d5;
+  --tajweed-hamz: #7fd661;
+  --tajweed-taqlil: #f29457;
+  --tajweed-lam-raa: #7db4f5;
+  --tajweed-wasl: #9aa4b2;
+  --tajweed-shams: #d9c66c;
+  --tajweed-silent: #8b93a1;
+}
+
+.follow-along-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 7.5rem;
+  padding: 0.75rem 0;
+}
+
+.quran-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.35em;
+  row-gap: 0.1em;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  direction: rtl;
+  color: var(--ink);
+  font-family: 'Amiri', serif;
+  font-size: 1.5rem;
+  line-height: 1.9;
+  white-space: normal;
+}
+
+.quran-line[data-single-line='true'] {
+  flex-wrap: nowrap;
+}
+
+.quran-line[data-scripture-font='digitalkhatt'] {
+  font-family: 'DigitalKhatt Madina', 'Amiri', serif;
+  line-height: 1.85;
+}
+
+.quran-line[data-scripture-font='kfgqpc-warsh'] {
+  font-family: 'KFGQPC Warsh', 'Amiri', serif;
+  line-height: 1.85;
+}
+
+.quran-line[data-context='true'] {
+  opacity: 0.45;
+}
+
+.quran-word {
+  display: inline-block;
+  padding-inline: 0.08em;
+  border-radius: 0.35em;
+  white-space: nowrap;
+  transition:
+    opacity var(--duration-ui) var(--ease-out),
+    transform var(--duration-ui) var(--ease-out),
+    background-color var(--duration-ui) var(--ease-out);
+}
+
+.quran-word[data-state='spoken'] {
+  opacity: 0.85;
+}
+
+.quran-word[data-state='upcoming'] {
+  opacity: 0.72;
+}
+
+.quran-word[data-state='current'] {
+  opacity: 1;
+  transform: scale(1.06);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.quran-word[data-marker='true'] {
+  opacity: 1;
+  padding-inline: 0;
+  margin-inline: -0.5em;
+}
+
+.quran-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'AyatMarker', 'Amiri', serif;
+  font-size: 1.5em;
+  line-height: 1;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.ahkam-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25rem 0.875rem;
+  direction: rtl;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ahkam-key-item {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  padding-bottom: 0.125rem;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  color: var(--muted);
+  transition:
+    color var(--duration-ui) var(--ease-out),
+    border-width var(--duration-ui) var(--ease-out),
+    transform var(--duration-ui) var(--ease-out);
+}
+
+.ahkam-key-item[data-active='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-width: 3px;
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quran-word,
+  .ahkam-key-item {
+    transition:
+      opacity var(--duration-ui) linear,
+      background-color var(--duration-ui) linear,
+      color var(--duration-ui) linear;
+  }
+
+  .quran-word[data-state='current'],
+  .ahkam-key-item[data-active='true'] {
+    transform: none;
+  }
+}

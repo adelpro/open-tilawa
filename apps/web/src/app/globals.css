@@ -1,4 +1,5 @@
 @import './fonts.css';
+@import './follow-along.css';
 
 @tailwind base;
 @tailwind components;

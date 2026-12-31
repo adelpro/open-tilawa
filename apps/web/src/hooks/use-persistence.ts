@@ -31,6 +31,13 @@ export type StoredPosition = {
   updatedAt: number;
 };
 
+export type HafsFont = 'digitalkhatt' | 'amiri';
+export type WarshFont = 'kfgqpc-warsh' | 'amiri';
+
+export const HAFS_FONTS: readonly HafsFont[] = ['digitalkhatt', 'amiri'];
+export const WARSH_FONTS: readonly WarshFont[] = ['kfgqpc-warsh', 'amiri'];
+export const WORD_LEAD_OPTIONS: readonly number[] = [0, 500, 1000];
+
 export type StoredSettings = {
   rate?: number;
   visualiser?: string;
@@ -40,6 +47,11 @@ export type StoredSettings = {
   palette?: string;
   /** Follow the OS, force it on, force it off. Absent means `system`. */
   contrast?: string;
+  followAlong?: boolean;
+  followAlongAhkam?: boolean;
+  hafsFont?: HafsFont;
+  warshFont?: WarshFont;
+  wordLeadMs?: number;
   /**
    * When this device last changed a setting, in ms. Cross-device sync compares
    * it so a late relay echo cannot undo a newer local choice. Absent in states
@@ -68,6 +80,11 @@ export type ResolvedSettings = {
   theme?: (typeof THEMES)[number];
   palette?: PaletteId;
   contrast?: Contrast;
+  followAlong?: boolean;
+  followAlongAhkam?: boolean;
+  hafsFont?: HafsFont;
+  warshFont?: WarshFont;
+  wordLeadMs?: number;
   updatedAt: number;
 };
 
@@ -140,6 +157,11 @@ function settingsOf(source: {
   theme?: unknown;
   palette?: unknown;
   contrast?: unknown;
+  followAlong?: unknown;
+  followAlongAhkam?: unknown;
+  hafsFont?: unknown;
+  warshFont?: unknown;
+  wordLeadMs?: unknown;
 }): StoredSettings {
   const settings: StoredSettings = {
     rate: numberOrUndefined(source.rate),
@@ -148,6 +170,18 @@ function settingsOf(source: {
     theme: stringOrUndefined(source.theme),
     palette: stringOrUndefined(source.palette),
     contrast: stringOrUndefined(source.contrast),
+    followAlong: typeof source.followAlong === 'boolean' ? source.followAlong : undefined,
+    followAlongAhkam:
+      typeof source.followAlongAhkam === 'boolean' ? source.followAlongAhkam : undefined,
+    hafsFont:
+      typeof source.hafsFont === 'string' && (HAFS_FONTS as readonly string[]).includes(source.hafsFont)
+        ? (source.hafsFont as HafsFont)
+        : undefined,
+    warshFont:
+      typeof source.warshFont === 'string' && (WARSH_FONTS as readonly string[]).includes(source.warshFont)
+        ? (source.warshFont as WarshFont)
+        : undefined,
+    wordLeadMs: numberOrUndefined(source.wordLeadMs),
   };
   // Drop absent keys so the blob stays readable in devtools.
   (Object.keys(settings) as (keyof StoredSettings)[]).forEach((key) => {
@@ -355,6 +389,22 @@ export function resolveRemoteSettings(
   }
   if (typeof source.contrast === 'string' && (CONTRASTS as readonly string[]).includes(source.contrast)) {
     resolved.contrast = source.contrast as Contrast;
+  }
+  if (typeof source.followAlong === 'boolean') {
+    resolved.followAlong = source.followAlong;
+  }
+  if (typeof source.followAlongAhkam === 'boolean') {
+    resolved.followAlongAhkam = source.followAlongAhkam;
+  }
+  if (typeof source.hafsFont === 'string' && (HAFS_FONTS as readonly string[]).includes(source.hafsFont)) {
+    resolved.hafsFont = source.hafsFont as HafsFont;
+  }
+  if (typeof source.warshFont === 'string' && (WARSH_FONTS as readonly string[]).includes(source.warshFont)) {
+    resolved.warshFont = source.warshFont as WarshFont;
+  }
+  const wordLead = numberOrUndefined(source.wordLeadMs);
+  if (wordLead !== undefined && wordLead >= -300 && wordLead <= 1000) {
+    resolved.wordLeadMs = Math.round(wordLead);
   }
 
   // A stamp with no usable field is not worth a re-render.

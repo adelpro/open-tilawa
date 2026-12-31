@@ -24,6 +24,7 @@ import { CurrentUser } from '../auth/decorators/currentUser.decorator';
 import type { ProviderId } from '../providers/provider.types';
 import { LinkSuggestionsService } from '../providers/link-suggestions.service';
 import { ReciterImportService } from './reciter-import.service';
+import { TimingsService } from './timings.service';
 import { SwarmService } from '../swarm/swarm.service';
 import { UNKNOWN_SWARM } from '../swarm/swarm-health';
 
@@ -39,6 +40,7 @@ export class RecitersController {
     private readonly imports: ReciterImportService,
     private readonly site: SiteRebuildService,
     private readonly swarm: SwarmService,
+    private readonly timings: TimingsService,
   ) {}
 
   /**
@@ -130,6 +132,42 @@ export class RecitersController {
   @HttpCode(HttpStatus.ACCEPTED)
   retryImport(@Param('id') id: string) {
     return this.imports.retry(Number(id));
+  }
+
+  /** Replace a legacy reciter's torrent in place with an authentic provider release. */
+  @Post(':id/reimport')
+  @HttpCode(HttpStatus.ACCEPTED)
+  reimport(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      provider: ProviderId;
+      reciterId: string;
+      releaseId: string;
+      variant?: string;
+      seederIds?: number[];
+      seederId?: number;
+      folderName?: string;
+      publish?: boolean;
+    },
+  ) {
+    return this.imports.start({
+      ...body,
+      replaceReciterId: Number(id),
+      publish: body.publish !== false,
+      seederIds: Array.isArray(body.seederIds)
+        ? body.seederIds.map((entry) => Number(entry))
+        : body.seederId
+          ? [Number(body.seederId)]
+          : [],
+    });
+  }
+
+  /** Refresh normalized word timings from the linked provider without touching the torrent. */
+  @Post(':id/sync-timings')
+  @HttpCode(HttpStatus.OK)
+  syncTimings(@Param('id') id: string, @Body() body?: { skipVerify?: boolean }) {
+    return this.timings.syncForReciter(Number(id), { skipVerify: Boolean(body?.skipVerify) });
   }
 
   @Delete(':id/import')

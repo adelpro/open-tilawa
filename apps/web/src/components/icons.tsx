@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import {
+  Article,
   BookOpen,
   CaretDown,
   CaretLeft,
@@ -120,7 +121,8 @@ export type IconName =
   | 'heart'
   | 'headphones'
   | 'pin'
-  | 'check';
+  | 'check'
+  | 'article';
 
 /** 16 with text, 20 for a control, 24 for a card. Nothing else. */
 export type IconSize = 16 | 20 | 24;
@@ -174,6 +176,7 @@ const GLYPHS: Record<Exclude<IconName, 'wifi-waiting' | 'order' | 'repeat-one'>,
   heart: Heart,
   headphones: Headphones,
   pin: PushPin,
+  article: Article,
 };
 
 /**

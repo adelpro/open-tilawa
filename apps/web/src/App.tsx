@@ -34,7 +34,16 @@ import { useLocale } from './hooks/use-locale';
 import { useTheme } from './hooks/use-theme';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 
-import { isPlayingAtom, rateAtom, visualiserAtom } from './jotai/player';
+import {
+  followAlongAhkamAtom,
+  followAlongAtom,
+  hafsFontAtom,
+  isPlayingAtom,
+  rateAtom,
+  visualiserAtom,
+  warshFontAtom,
+  wordLeadMsAtom,
+} from './jotai/player';
 import { normaliseVisualiser } from './utils/visualiser-models';
 import { selectedReciterAtom, accountSheetOpenAtom } from './jotai/atom';
 import { currentSurahIdAtom } from './jotai/player';
@@ -62,7 +71,15 @@ import {
   type Consent,
 } from './utils/telemetry-consent';
 import { userSettingsAtom } from './jotai/gun';
-import { patchSettings, hydrateSettings, loadState, resolveRemoteSettings, shouldPushLocalSettings } from './hooks/use-persistence';
+import {
+  hydrateSettings,
+  loadState,
+  patchSettings,
+  resolveRemoteSettings,
+  shouldPushLocalSettings,
+  type HafsFont,
+  type WarshFont,
+} from './hooks/use-persistence';
 import { useUserSync } from './hooks/use-user-sync';
 import { useGlobalCounts } from './hooks/use-global-counts';
 import { useTrackView } from './hooks/use-favorites';
@@ -169,6 +186,11 @@ export default function App() {
   } = useTheme();
   const [rate, setRate] = useAtom(rateAtom);
   const [visualiser, setVisualiser] = useAtom(visualiserAtom);
+  const [followAlong, setFollowAlong] = useAtom(followAlongAtom);
+  const [followAlongAhkam, setFollowAlongAhkam] = useAtom(followAlongAhkamAtom);
+  const [hafsFont, setHafsFont] = useAtom(hafsFontAtom);
+  const [warshFont, setWarshFont] = useAtom(warshFontAtom);
+  const [wordLeadMs, setWordLeadMs] = useAtom(wordLeadMsAtom);
   const [accountOpen, setAccountOpen] = useAtom(accountSheetOpenAtom);
   const [shares, setShares] = useState(() => sharesPieces());
   const remoteSettings = useAtomValue(userSettingsAtom);
@@ -186,6 +208,27 @@ export default function App() {
   const chooseVisualiser = (next: ReturnType<typeof normaliseVisualiser>) => {
     setVisualiser(next);
     patchSettings({ visualiser: next });
+  };
+
+  const chooseFollowAlong = (next: boolean) => {
+    setFollowAlong(next);
+    patchSettings({ followAlong: next });
+  };
+  const chooseFollowAlongAhkam = (next: boolean) => {
+    setFollowAlongAhkam(next);
+    patchSettings({ followAlongAhkam: next });
+  };
+  const chooseHafsFont = (next: HafsFont) => {
+    setHafsFont(next);
+    patchSettings({ hafsFont: next });
+  };
+  const chooseWarshFont = (next: WarshFont) => {
+    setWarshFont(next);
+    patchSettings({ warshFont: next });
+  };
+  const chooseWordLeadMs = (next: number) => {
+    setWordLeadMs(next);
+    patchSettings({ wordLeadMs: next });
   };
   /**
    * The consent gate. `heardSound` flips once, the first time playback actually starts —
@@ -297,13 +340,32 @@ export default function App() {
       if (applied.theme) adoptTheme(applied.theme);
       if (applied.palette) adoptPalette(applied.palette);
       if (applied.contrast) adoptContrast(applied.contrast);
+      if (applied.followAlong !== undefined) setFollowAlong(applied.followAlong);
+      if (applied.followAlongAhkam !== undefined) setFollowAlongAhkam(applied.followAlongAhkam);
+      if (applied.hafsFont) setHafsFont(applied.hafsFont);
+      if (applied.warshFont) setWarshFont(applied.warshFont);
+      if (applied.wordLeadMs !== undefined) setWordLeadMs(applied.wordLeadMs);
       return;
     }
 
     // The account is older (or silent) and this device has a newer choice —
     // send it up once, so a second device can adopt it.
     if (shouldPushLocalSettings(local, remoteSettings)) updateSettings(local);
-  }, [remoteSettings, setRate, setVisualiser, adoptLocale, adoptTheme, adoptPalette, updateSettings]);
+  }, [
+    remoteSettings,
+    setRate,
+    setVisualiser,
+    setFollowAlong,
+    setFollowAlongAhkam,
+    setHafsFont,
+    setWarshFont,
+    setWordLeadMs,
+    adoptLocale,
+    adoptTheme,
+    adoptPalette,
+    adoptContrast,
+    updateSettings,
+  ]);
 
   useEffect(() => {
     const handler = (event: Event) => {
@@ -444,6 +506,16 @@ export default function App() {
             onSleep={sleep.start}
             shares={shares}
             onShares={chooseShares}
+            followAlong={followAlong}
+            onFollowAlong={chooseFollowAlong}
+            followAlongAhkam={followAlongAhkam}
+            onFollowAlongAhkam={chooseFollowAlongAhkam}
+            hafsFont={hafsFont}
+            onHafsFont={chooseHafsFont}
+            warshFont={warshFont}
+            onWarshFont={chooseWarshFont}
+            wordLeadMs={wordLeadMs}
+            onWordLeadMs={chooseWordLeadMs}
           />
         ) : (
           <PlayerPage

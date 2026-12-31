@@ -134,12 +134,11 @@ describe('reciter filters', () => {
 describe('provider choices', () => {
   it('offers the providers present in the catalogue, in the server order', () => {
     assert.deepEqual(providerChoices(rows, [
-      { id: 'mp3quran', label: 'MP3Quran' },
-      { id: 'itqan', label: 'Itqan' },
-      { id: 'quranfoundation', label: 'Quran Foundation' },
+      { id: 'mp3quran', label: 'MP3Quran v4' },
+      { id: 'itqan', label: 'Fanar' },
     ]), [
-      { id: 'mp3quran', label: 'MP3Quran' },
-      { id: 'itqan', label: 'Itqan' },
+      { id: 'mp3quran', label: 'MP3Quran v4' },
+      { id: 'itqan', label: 'Fanar' },
     ]);
   });
 

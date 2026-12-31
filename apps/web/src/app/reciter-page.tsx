@@ -9,6 +9,7 @@ import { surahSlug } from '@/routes';
 import { reciterName } from '@/utils/reciter-name';
 import { surahsForRelease } from '@/utils/release-surahs';
 import { riwayaOf } from '@/utils/riwaya';
+import { reciterSupportsFollowAlong } from '@/utils/follow-along-gate';
 import { surahName } from '@/utils/surah-name';
 
 /**
@@ -64,6 +65,7 @@ export default function ReciterPage({ slug }: { slug: string }) {
         {reciter && reading ? (
           <p className="mt-2 text-[0.875rem] text-muted">
             {reading} · {reciter.complet ? t.sheets.complete : t.sheets.partial}
+            {reciterSupportsFollowAlong(reciter) ? ` · ${t.followAlong.badge}` : ''}
           </p>
         ) : null}
 

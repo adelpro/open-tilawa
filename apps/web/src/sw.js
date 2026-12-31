@@ -21,7 +21,8 @@ import {
   PrecacheFallbackPlugin,
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { ExpirationPlugin } from 'workbox-expiration';
+import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 
 self.skipWaiting();
 clientsClaim();
@@ -53,6 +54,31 @@ registerRoute(
   ),
 );
 
+// Quran text, printed Mushaf lines, and self-hosted scripture fonts are immutable
+// per release: serve cache-first with bounded expiration.
+registerRoute(
+  ({ url }) =>
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/data/quran/') ||
+      url.pathname.startsWith('/data/mushaf/') ||
+      url.pathname.startsWith('/fonts/')),
+  new CacheFirst({
+    cacheName: 'quran-assets-v1',
+    plugins: [new ExpirationPlugin({ maxEntries: 600, maxAgeSeconds: 30 * 24 * 60 * 60 })],
+  }),
+);
+
+// Per-surah word timings from the public catalogue API: network-first so updates
+// land immediately, with bounded offline fallback.
+registerRoute(
+  ({ url }) => url.pathname.startsWith('/api/public/timings/'),
+  new NetworkFirst({
+    cacheName: 'follow-along-timings-v1',
+    networkTimeoutSeconds: 3,
+    plugins: [new ExpirationPlugin({ maxEntries: 250, maxAgeSeconds: 14 * 24 * 60 * 60 })],
+  }),
+);
+
 // Fonts, the logo, the WebTorrent bundle: warm after first use, never a reason
 // to fail an install. Torrent ranges, the torrent files and the web-seed payload
 // are left alone: the WebTorrent handler owns the first, and `/media` answers
@@ -64,6 +90,9 @@ registerRoute(
     request.destination !== 'document' &&
     !url.pathname.startsWith('/webtorrent/') &&
     !url.pathname.startsWith('/torrents/') &&
-    !url.pathname.startsWith('/media/'),
+    !url.pathname.startsWith('/media/') &&
+    !url.pathname.startsWith('/data/quran/') &&
+    !url.pathname.startsWith('/data/mushaf/') &&
+    !url.pathname.startsWith('/fonts/'),
   new StaleWhileRevalidate({ cacheName: 'app-runtime' }),
 );

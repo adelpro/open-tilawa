@@ -1,3 +1,14 @@
+export type FollowAlongEdition = 'hafs' | 'warsh';
+
+export type FollowAlongInfo = {
+  available: boolean;
+  edition: FollowAlongEdition | null;
+  provider: 'mp3quran' | 'itqan' | null;
+  release: string | null;
+  surahs: number;
+  verified: boolean;
+};
+
 /**
  * A reciter as the player needs them: the catalogue row id (the key saved
  * positions use), the name to show, the magnet to announce, the reading, and
@@ -42,4 +53,10 @@ export type Reciter = {
    * simply has no `/listen/...` URL, because this app never derives a slug itself.
    */
   slug: string;
+  /** Optional provider attribution and transmission chain (tariq). */
+  publisherName?: string | null;
+  contentLicense?: string | null;
+  tariqCode?: string | null;
+  mediaBackupBase?: string | null;
+  followAlong?: FollowAlongInfo | null;
 };

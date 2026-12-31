@@ -984,6 +984,35 @@ export class SeedersService {
     return this.json<{ ok: boolean; name?: string; infoHash?: string }>(res);
   }
 
+  async verifyTorrentFiles(
+    id: number,
+    infoHash: string,
+    expected: { surah: number; sha256: string | null; bytes: number | null }[] = [],
+  ): Promise<{
+    ok: boolean;
+    infoHash: string;
+    checked: number;
+    matched: number;
+    mismatched: { surah: number; expected: unknown; actual: unknown }[];
+    missing: number[];
+  }> {
+    const seeder = await this.requireSeeder(id);
+    const res = await this.call(
+      seeder,
+      `/api/torrents/${encodeURIComponent(infoHash)}/verify-files`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ expected }),
+        headers: { 'Content-Type': 'application/json' },
+      },
+      120_000,
+    );
+    if (res.status === 404) {
+      throw new NotFoundException('the seeder does not hold that torrent');
+    }
+    return this.json(res);
+  }
+
   async removeTorrent(id: number, infoHash: string, keepData = false): Promise<void> {
     const seeder = await this.requireSeeder(id);
     const suffix = keepData ? '?keepData=1' : '';

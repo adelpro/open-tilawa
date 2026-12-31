@@ -74,10 +74,16 @@ interface Reciter {
   published: boolean;
   createdAt: string;
   /** Where the release came from; null for a torrent entered by hand. */
-  provider: 'itqan' | 'mp3quran' | 'quranfoundation' | null;
+  provider: 'itqan' | 'mp3quran' | null;
   reciterId: string | null;
   releaseId: string | null;
   variant: string | null;
+  timingProvider?: 'itqan' | 'mp3quran' | null;
+  timingRelease?: string | null;
+  timingEdition?: 'hafs' | 'warsh' | null;
+  timingSurahs?: number;
+  timingVerified?: boolean;
+  timingUpdatedAt?: string | null;
   importState: 'downloading' | 'seeding' | 'failed' | null;
   importProgress: number;
   importError: string | null;
@@ -725,6 +731,27 @@ export function Reciters(): ReactElement {
       setError(caught instanceof Error ? caught.message : t('reciters.linkFailed'));
     } finally {
       setLinkBusy(false);
+    }
+  }
+
+  async function syncTimings(id: number): Promise<void> {
+    setBusy(`timings-${id}`);
+    setError(null);
+    try {
+      const result = await api<{ surahsWritten: number; verified: boolean; verifyMessage: string }>(
+        `/reciters/${id}/sync-timings`,
+        { method: 'POST', body: {} },
+      );
+      setMessage(
+        result.verified
+          ? t('reciters.timingsSynced', { count: String(result.surahsWritten) })
+          : t('reciters.timingsMismatch', { detail: result.verifyMessage }),
+      );
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t('reciters.timingsFailed'));
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -1600,6 +1627,7 @@ export function Reciters(): ReactElement {
                   {sortHeader(t('reciters.name'), 'name')}
                   {sortHeader(t('reciters.riwaya'), 'riwaya')}
                   <th scope="col">{t('reciters.source')}</th>
+                  <th scope="col">{t('reciters.followAlong')}</th>
                   <th scope="col">{t('reciters.infohash')}</th>
                   <th scope="col">{t('reciters.fileCount')}</th>
                   {sortHeader(t('reciters.size'), 'size')}
@@ -1671,6 +1699,19 @@ export function Reciters(): ReactElement {
                       )}
                     </td>
                     <td>
+                      {(reciter.timingSurahs ?? 0) > 0 && reciter.timingEdition ? (
+                        <Chip tone={reciter.timingVerified ? 'ok' : 'bad'}>
+                          {reciter.timingVerified
+                            ? reciter.timingEdition === 'warsh'
+                              ? t('reciters.timingWordWarsh')
+                              : t('reciters.timingWordHafs')
+                            : t('reciters.timingHashMismatch')}
+                        </Chip>
+                      ) : (
+                        <span className="body muted">{t('reciters.timingNone')}</span>
+                      )}
+                    </td>
+                    <td>
                       {reciter.infohash ? (
                         <span className="row__id" dir="ltr">
                           {reciter.infohash.slice(0, 16)}…
@@ -1738,6 +1779,16 @@ export function Reciters(): ReactElement {
                     </td>
                     <td>
                       <span className="row__actions">
+                        {reciter.provider && reciter.releaseId ? (
+                          <Button
+                            small
+                            variant="tertiary"
+                            busy={busy === `timings-${reciter.id}`}
+                            onClick={() => void syncTimings(reciter.id)}
+                          >
+                            {t('reciters.refreshTimings')}
+                          </Button>
+                        ) : null}
                         <Button small variant="tertiary" onClick={() => setPlacingId(reciter.id)}>
                           {t('reciters.place')}
                         </Button>

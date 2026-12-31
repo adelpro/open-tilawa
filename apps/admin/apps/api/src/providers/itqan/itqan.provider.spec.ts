@@ -105,10 +105,53 @@ describe('ItqanProvider', () => {
     const release = await provider.release('2', '11', 'default');
 
     expect(release.tracks).toEqual([
-      { surah: 1, url: 'https://cdn.test/001.mp3', sizeBytes: 100 },
-      { surah: 2, url: 'https://cdn.test/002.mp3', sizeBytes: 200 },
+      { surah: 1, url: 'https://cdn.test/001.mp3', sizeBytes: 100, sha256: null, durationMs: null },
+      { surah: 2, url: 'https://cdn.test/002.mp3', sizeBytes: 200, sha256: null, durationMs: null },
     ]);
     expect(release.sizeBytes).toBe(300);
     expect(release.surahCount).toBe(2);
+  });
+
+  it('normalizes word timings when timing_level is word', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () =>
+      response({
+        count: 1,
+        results: [
+          {
+            surah_number: 1,
+            sha256: 'deadbeef',
+            size_bytes: 811488,
+            duration_ms: 46871,
+            ayahs_timings: [{ ayah_key: '1:1', start_ms: 5610, end_ms: 9570 }],
+            words_timings: [
+              { ayah_key: '1:1', position: 1, start_ms: 5610, end_ms: 6120 },
+              { ayah_key: '1:1', position: 2, start_ms: 6120, end_ms: 6720 },
+            ],
+          },
+        ],
+      }) as unknown as Response,
+    );
+
+    const provider = new ItqanProvider(config);
+    const out = await provider.fetchSurahWordTimings('11', 1, 'hafs', 'default');
+    expect(out?.expectedAudio).toEqual({ surah: 1, sha256: 'deadbeef', bytes: 811488 });
+    expect(out?.timings).toMatchObject({
+      schemaVersion: 1,
+      provider: 'itqan',
+      edition: 'hafs',
+      surah: 1,
+      generatedAutomatically: false,
+      ayahs: [
+        {
+          ayah: 1,
+          startMs: 5610,
+          endMs: 9570,
+          words: [
+            [1, 5610, 6120],
+            [2, 6120, 6720],
+          ],
+        },
+      ],
+    });
   });
 });

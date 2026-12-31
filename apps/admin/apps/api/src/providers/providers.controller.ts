@@ -23,6 +23,16 @@ export class ProvidersController {
     return { results: await this.registry.get(provider).search(query ?? '') };
   }
 
+  @Get(':provider/release')
+  releaseByQuery(
+    @Param('provider') provider: string,
+    @Query('reciterId') reciterId: string,
+    @Query('releaseId') releaseId: string,
+    @Query('variant') variant?: string,
+  ): Promise<unknown> {
+    return this.registry.get(provider).release(reciterId, releaseId, variant);
+  }
+
   @Get(':provider/releases/:reciterId/:releaseId')
   release(
     @Param('provider') provider: string,

@@ -10,9 +10,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Health"
-        ]
+        "tags": ["Health"]
       }
     },
     "/api/users": {
@@ -24,9 +22,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/api/users/{id}": {
@@ -47,9 +43,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       },
       "put": {
         "operationId": "UsersController_update",
@@ -78,9 +72,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       },
       "delete": {
         "operationId": "UsersController_delete",
@@ -99,9 +91,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/api/auth/local/signin": {
@@ -161,9 +151,7 @@
           }
         },
         "summary": "Local signin",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/local/signup": {
@@ -203,9 +191,7 @@
           }
         },
         "summary": "Local signup — registration is closed",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/local/activate": {
@@ -228,9 +214,7 @@
           }
         },
         "summary": "Activate an account with the emailed token",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/local/resend-activation": {
@@ -243,9 +227,7 @@
           }
         },
         "summary": "Re-send the activation link (always answered generically)",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/signout": {
@@ -258,9 +240,7 @@
           }
         },
         "summary": "Signout user",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/protected": {
@@ -273,9 +253,7 @@
           }
         },
         "summary": "Protected route, only autheticated user with role:user can access this route",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/reset-password/send-email": {
@@ -301,9 +279,7 @@
           }
         },
         "summary": "Send a single-use password reset link by email",
-        "tags": [
-          "ResetPassword"
-        ]
+        "tags": ["ResetPassword"]
       }
     },
     "/api/reset-password/validate": {
@@ -329,9 +305,7 @@
           }
         },
         "summary": "Consume an emailed reset link and set a new password",
-        "tags": [
-          "ResetPassword"
-        ]
+        "tags": ["ResetPassword"]
       }
     },
     "/api/tokens": {
@@ -354,9 +328,7 @@
           }
         },
         "summary": "List the devices currently signed in",
-        "tags": [
-          "tokens"
-        ]
+        "tags": ["tokens"]
       }
     },
     "/api/tokens/{id}": {
@@ -378,9 +350,7 @@
           }
         },
         "summary": "Delete one device and forget its 2FA trust",
-        "tags": [
-          "tokens"
-        ]
+        "tags": ["tokens"]
       }
     },
     "/api/settings/mail": {
@@ -393,9 +363,7 @@
           }
         },
         "summary": "The outbound mail configuration (never the password)",
-        "tags": [
-          "MailSettings"
-        ]
+        "tags": ["MailSettings"]
       },
       "put": {
         "operationId": "MailSettingsController_save",
@@ -406,9 +374,7 @@
           }
         },
         "summary": "Save the outbound mail configuration, after verifying it",
-        "tags": [
-          "MailSettings"
-        ]
+        "tags": ["MailSettings"]
       },
       "delete": {
         "operationId": "MailSettingsController_clear",
@@ -419,9 +385,7 @@
           }
         },
         "summary": "Drop the console configuration and fall back to the environment",
-        "tags": [
-          "MailSettings"
-        ]
+        "tags": ["MailSettings"]
       }
     },
     "/api/settings/mail/test": {
@@ -434,9 +398,7 @@
           }
         },
         "summary": "Send a test message to the signed-in admin",
-        "tags": [
-          "MailSettings"
-        ]
+        "tags": ["MailSettings"]
       }
     },
     "/api/settings/notifications": {
@@ -449,9 +411,7 @@
           }
         },
         "summary": "Alert rules and extra recipients",
-        "tags": [
-          "NotificationSettings"
-        ]
+        "tags": ["NotificationSettings"]
       },
       "put": {
         "operationId": "NotificationSettingsController_save",
@@ -462,9 +422,7 @@
           }
         },
         "summary": "Save alert rules and extra recipients",
-        "tags": [
-          "NotificationSettings"
-        ]
+        "tags": ["NotificationSettings"]
       }
     },
     "/api/auth/providers": {
@@ -477,9 +435,7 @@
           }
         },
         "summary": "Which provider buttons this deployment can offer",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/auth/{provider}/start": {
@@ -501,9 +457,7 @@
           }
         },
         "summary": "Begin a provider sign-in",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/auth/{provider}/link": {
@@ -525,9 +479,7 @@
           }
         },
         "summary": "Begin linking a provider to the signed-in account",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/auth/{provider}/callback": {
@@ -549,9 +501,7 @@
           }
         },
         "summary": "Provider redirect target: sets the session and returns to the app",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/me/identities": {
@@ -564,9 +514,7 @@
           }
         },
         "summary": "Providers connected to this account",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/me/identities/{provider}": {
@@ -588,9 +536,7 @@
           }
         },
         "summary": "Disconnect a provider, refusing to strand the account",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/me": {
@@ -603,9 +549,7 @@
           }
         },
         "summary": "Get the current user",
-        "tags": [
-          "Me"
-        ]
+        "tags": ["Me"]
       },
       "patch": {
         "operationId": "MeController_updateMe",
@@ -636,9 +580,7 @@
           }
         },
         "summary": "Update the current user",
-        "tags": [
-          "Me"
-        ]
+        "tags": ["Me"]
       },
       "delete": {
         "operationId": "MeController_deleteMe",
@@ -659,9 +601,7 @@
           }
         },
         "summary": "Delete the current user",
-        "tags": [
-          "Me"
-        ]
+        "tags": ["Me"]
       }
     },
     "/api/me/update-password": {
@@ -674,9 +614,7 @@
           }
         },
         "summary": "Update password (revokes every other session)",
-        "tags": [
-          "Me"
-        ]
+        "tags": ["Me"]
       }
     },
     "/api/me/avatar": {
@@ -695,9 +633,7 @@
           }
         },
         "summary": "Upload or replace the current account avatar",
-        "tags": [
-          "MeAvatar"
-        ]
+        "tags": ["MeAvatar"]
       },
       "delete": {
         "operationId": "MeAvatarController_remove",
@@ -708,9 +644,7 @@
           }
         },
         "summary": "Remove the current account avatar",
-        "tags": [
-          "MeAvatar"
-        ]
+        "tags": ["MeAvatar"]
       }
     },
     "/api/avatar/{id}": {
@@ -735,9 +669,7 @@
           }
         },
         "summary": "Serve one account avatar",
-        "tags": [
-          "Avatar"
-        ]
+        "tags": ["Avatar"]
       }
     },
     "/api/seeders": {
@@ -749,9 +681,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       },
       "post": {
         "operationId": "SeedersController_add",
@@ -761,9 +691,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}": {
@@ -784,9 +712,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       },
       "delete": {
         "operationId": "SeedersController_remove",
@@ -805,9 +731,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/poll": {
@@ -828,9 +752,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/poll-all": {
@@ -842,9 +764,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/update": {
@@ -865,9 +785,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/restart": {
@@ -888,9 +806,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/torrents": {
@@ -911,9 +827,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       },
       "post": {
         "operationId": "SeedersController_addTorrent",
@@ -932,9 +846,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/peers": {
@@ -955,9 +867,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/torrents/{infoHash}": {
@@ -986,9 +896,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/metadata": {
@@ -1009,9 +917,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/seeders/{id}/files": {
@@ -1032,9 +938,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Seeders"
-        ]
+        "tags": ["Seeders"]
       }
     },
     "/api/public/telemetry": {
@@ -1046,9 +950,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Telemetry"
-        ]
+        "tags": ["Telemetry"]
       }
     },
     "/api/admin/telemetry/summary": {
@@ -1093,9 +995,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Telemetry"
-        ]
+        "tags": ["Telemetry"]
       }
     },
     "/api/tools/torrent-info": {
@@ -1107,9 +1007,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Tools"
-        ]
+        "tags": ["Tools"]
       }
     },
     "/api/tools/magnet-info": {
@@ -1121,9 +1019,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Tools"
-        ]
+        "tags": ["Tools"]
       }
     },
     "/api/tools/magnet": {
@@ -1135,9 +1031,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Tools"
-        ]
+        "tags": ["Tools"]
       }
     },
     "/api/status": {
@@ -1149,9 +1043,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Status"
-        ]
+        "tags": ["Status"]
       }
     },
     "/api/status/check": {
@@ -1163,9 +1055,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Status"
-        ]
+        "tags": ["Status"]
       }
     },
     "/api/status/services": {
@@ -1177,9 +1067,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Status"
-        ]
+        "tags": ["Status"]
       }
     },
     "/api/status/services/{id}/checks": {
@@ -1209,9 +1097,7 @@
           }
         },
         "summary": "One service's recent checks, newest first",
-        "tags": [
-          "Status"
-        ]
+        "tags": ["Status"]
       }
     },
     "/api/status/services/{id}": {
@@ -1232,9 +1118,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Status"
-        ]
+        "tags": ["Status"]
       }
     },
     "/api/turns": {
@@ -1246,9 +1130,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       },
       "post": {
         "operationId": "TurnsController_add",
@@ -1258,9 +1140,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       }
     },
     "/api/turns/{id}": {
@@ -1281,9 +1161,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       },
       "patch": {
         "operationId": "TurnsController_update",
@@ -1302,9 +1180,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       },
       "delete": {
         "operationId": "TurnsController_remove",
@@ -1323,9 +1199,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       }
     },
     "/api/turns/{id}/history": {
@@ -1354,9 +1228,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       }
     },
     "/api/turns/{id}/poll": {
@@ -1377,9 +1249,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       }
     },
     "/api/turns/poll-all": {
@@ -1391,9 +1261,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Turns"
-        ]
+        "tags": ["Turns"]
       }
     },
     "/api/backups": {
@@ -1406,9 +1274,7 @@
           }
         },
         "summary": "Catalogue snapshots: the newest here, and the newest on the node.",
-        "tags": [
-          "Backups"
-        ]
+        "tags": ["Backups"]
       }
     },
     "/api/backups/run": {
@@ -1421,9 +1287,7 @@
           }
         },
         "summary": "Take a snapshot now and push it to the remote.",
-        "tags": [
-          "Backups"
-        ]
+        "tags": ["Backups"]
       }
     },
     "/api/backups/{name}/restore": {
@@ -1445,9 +1309,7 @@
           }
         },
         "summary": "Restore one snapshot, detached (it restarts admin-api).",
-        "tags": [
-          "Backups"
-        ]
+        "tags": ["Backups"]
       }
     },
     "/api/backups/{name}/summary": {
@@ -1469,9 +1331,7 @@
           }
         },
         "summary": "Row counts in one snapshot and in the live catalogue, for a restore preview.",
-        "tags": [
-          "Backups"
-        ]
+        "tags": ["Backups"]
       }
     },
     "/api/backups/{name}/download": {
@@ -1493,9 +1353,7 @@
           }
         },
         "summary": "Download one catalogue snapshot.",
-        "tags": [
-          "Backups"
-        ]
+        "tags": ["Backups"]
       }
     },
     "/api/backup-targets": {
@@ -1508,9 +1366,7 @@
           }
         },
         "summary": "List the SFTP backup destinations",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       },
       "post": {
         "operationId": "BackupTargetsController_create",
@@ -1531,9 +1387,7 @@
           }
         },
         "summary": "Register an SFTP backup destination",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       }
     },
     "/api/backup-targets/{id}": {
@@ -1565,9 +1419,7 @@
           }
         },
         "summary": "Update an SFTP backup destination",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       },
       "delete": {
         "operationId": "BackupTargetsController_remove",
@@ -1587,9 +1439,7 @@
           }
         },
         "summary": "Remove a destination (owner only)",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       }
     },
     "/api/backup-targets/{id}/credentials": {
@@ -1621,9 +1471,7 @@
           }
         },
         "summary": "Save a credential (owner only, write-only)",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       }
     },
     "/api/backup-targets/{id}/check": {
@@ -1645,9 +1493,7 @@
           }
         },
         "summary": "Open the SFTP connection and persist the result",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       }
     },
     "/api/backup-targets/{id}/files": {
@@ -1669,9 +1515,7 @@
           }
         },
         "summary": "List the snapshot files on one destination",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       }
     },
     "/api/backup-targets/{id}/files/{name}/download": {
@@ -1701,9 +1545,7 @@
           }
         },
         "summary": "Download one snapshot from a destination",
-        "tags": [
-          "BackupTargets"
-        ]
+        "tags": ["BackupTargets"]
       }
     },
     "/api/reciters": {
@@ -1715,9 +1557,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       },
       "post": {
         "operationId": "RecitersController_add",
@@ -1727,9 +1567,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/link-suggestions": {
@@ -1741,9 +1579,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/link": {
@@ -1755,9 +1591,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/import-release": {
@@ -1769,9 +1603,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/{id}/import/retry": {
@@ -1792,9 +1624,49 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
+      }
+    },
+    "/api/reciters/{id}/reimport": {
+      "post": {
+        "operationId": "RecitersController_reimport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "tags": ["Reciters"]
+      }
+    },
+    "/api/reciters/{id}/sync-timings": {
+      "post": {
+        "operationId": "RecitersController_syncTimings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/{id}/import": {
@@ -1815,9 +1687,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/import": {
@@ -1829,9 +1699,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/push/plan": {
@@ -1843,9 +1711,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/push": {
@@ -1857,9 +1723,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/site": {
@@ -1871,9 +1735,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/site/rebuild": {
@@ -1885,9 +1747,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/{id}": {
@@ -1908,9 +1768,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       },
       "delete": {
         "operationId": "RecitersController_remove",
@@ -1929,9 +1787,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/{id}/place": {
@@ -1952,9 +1808,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/reciters/{id}/place/{seederId}": {
@@ -1983,9 +1837,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Reciters"
-        ]
+        "tags": ["Reciters"]
       }
     },
     "/api/settings/trackers": {
@@ -1997,9 +1849,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Settings"
-        ]
+        "tags": ["Settings"]
       },
       "put": {
         "operationId": "SettingsController_setTrackers",
@@ -2009,9 +1859,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Settings"
-        ]
+        "tags": ["Settings"]
       }
     },
     "/api/public/slug/{slug}": {
@@ -2032,9 +1880,36 @@
             "description": ""
           }
         },
-        "tags": [
-          "PublicReciters"
-        ]
+        "tags": ["PublicReciters"]
+      }
+    },
+    "/api/public/timings/{reciterId}/{surah}": {
+      "get": {
+        "operationId": "PublicRecitersController_getTimings",
+        "parameters": [
+          {
+            "name": "reciterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "surah",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["PublicReciters"]
       }
     },
     "/api/public/reciters": {
@@ -2071,9 +1946,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "PublicReciters"
-        ]
+        "tags": ["PublicReciters"]
       }
     },
     "/api/providers": {
@@ -2085,9 +1958,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Providers"
-        ]
+        "tags": ["Providers"]
       }
     },
     "/api/providers/{provider}/search": {
@@ -2116,9 +1987,52 @@
             "description": ""
           }
         },
-        "tags": [
-          "Providers"
-        ]
+        "tags": ["Providers"]
+      }
+    },
+    "/api/providers/{provider}/release": {
+      "get": {
+        "operationId": "ProvidersController_releaseByQuery",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reciterId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "releaseId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Providers"]
       }
     },
     "/api/providers/{provider}/releases/{reciterId}/{releaseId}": {
@@ -2163,9 +2077,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "Providers"
-        ]
+        "tags": ["Providers"]
       }
     },
     "/api/2fa/enable": {
@@ -2177,9 +2089,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/2fa/verify": {
@@ -2201,9 +2111,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/2fa/email-code": {
@@ -2215,9 +2123,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/2fa/email-code/verify": {
@@ -2239,9 +2145,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/2fa/recovery": {
@@ -2263,9 +2167,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/2fa/disable": {
@@ -2287,9 +2189,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/2fa/recovery/regenerate": {
@@ -2311,9 +2211,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "TwoFa"
-        ]
+        "tags": ["TwoFa"]
       }
     },
     "/api/admin/users": {
@@ -2335,9 +2233,7 @@
           }
         },
         "summary": "List users, optionally filtered by name or email",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       },
       "post": {
         "operationId": "AdminController_createUser",
@@ -2358,9 +2254,7 @@
           }
         },
         "summary": "Create a user (a super_admin may create an admin)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}": {
@@ -2382,9 +2276,7 @@
           }
         },
         "summary": "One user",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       },
       "delete": {
         "operationId": "AdminController_deleteUser",
@@ -2404,9 +2296,7 @@
           }
         },
         "summary": "Delete a user and everything they own (super_admin only)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}/disable": {
@@ -2428,9 +2318,7 @@
           }
         },
         "summary": "Disable a user and revoke their keys and sessions",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}/enable": {
@@ -2452,9 +2340,7 @@
           }
         },
         "summary": "Re-enable a user",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}/role": {
@@ -2486,9 +2372,7 @@
           }
         },
         "summary": "Change a role (super_admin only, audited, last one protected)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}/transfer-ownership": {
@@ -2510,9 +2394,7 @@
           }
         },
         "summary": "Transfer ownership to another super_admin (Owner only, audited)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/audit": {
@@ -2534,9 +2416,7 @@
           }
         },
         "summary": "Recent audit rows (a super_admin sees every actor)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/setup/status": {
@@ -2549,9 +2429,7 @@
           }
         },
         "summary": "Whether the initial super-admin setup is still required",
-        "tags": [
-          "Setup"
-        ]
+        "tags": ["Setup"]
       }
     },
     "/api/setup": {
@@ -2567,9 +2445,7 @@
           }
         },
         "summary": "Consume a setup token and create the super_admin account",
-        "tags": [
-          "Setup"
-        ]
+        "tags": ["Setup"]
       }
     },
     "/api/csrf": {
@@ -2582,9 +2458,7 @@
           }
         },
         "summary": "Issue a CSRF token (echo it in x-csrf-token)",
-        "tags": [
-          "csrf"
-        ]
+        "tags": ["csrf"]
       }
     },
     "/api/alerts": {
@@ -2606,9 +2480,7 @@
           }
         },
         "summary": "Recent alerts, newest first",
-        "tags": [
-          "Alerts"
-        ]
+        "tags": ["Alerts"]
       }
     }
   },
@@ -2640,10 +2512,7 @@
             "description": "The password of the person"
           }
         },
-        "required": [
-          "email",
-          "password"
-        ]
+        "required": ["email", "password"]
       },
       "signinUserDTO": {
         "type": "object",
@@ -2652,9 +2521,7 @@
             "$ref": "#/components/schemas/SigninDTO"
           }
         },
-        "required": [
-          "user"
-        ]
+        "required": ["user"]
       },
       "AuthenticatedUserResponseDTO": {
         "type": "object",
@@ -2690,14 +2557,7 @@
             "description": "The provider used for authentication."
           }
         },
-        "required": [
-          "id",
-          "email",
-          "name",
-          "isActivated",
-          "isTwoFAEnabled",
-          "provider"
-        ]
+        "required": ["id", "email", "name", "isActivated", "isTwoFAEnabled", "provider"]
       },
       "ErrorResponseDTO": {
         "type": "object",
@@ -2718,11 +2578,7 @@
             "description": "The response error"
           }
         },
-        "required": [
-          "statusCode",
-          "message",
-          "error"
-        ]
+        "required": ["statusCode", "message", "error"]
       },
       "SignupDTO": {
         "type": "object",
@@ -2743,11 +2599,7 @@
             "description": "The password of the person"
           }
         },
-        "required": [
-          "name",
-          "email",
-          "password"
-        ]
+        "required": ["name", "email", "password"]
       },
       "SignupUserDTO": {
         "type": "object",
@@ -2756,9 +2608,7 @@
             "$ref": "#/components/schemas/SignupDTO"
           }
         },
-        "required": [
-          "user"
-        ]
+        "required": ["user"]
       },
       "SendResetEmailDTO": {
         "type": "object",
@@ -2768,9 +2618,7 @@
             "example": "johndoe@email.com"
           }
         },
-        "required": [
-          "email"
-        ]
+        "required": ["email"]
       },
       "ResetPasswordDTO": {
         "type": "object",
@@ -2785,10 +2633,7 @@
             "description": "The new password; the one policy for every password entry point"
           }
         },
-        "required": [
-          "token",
-          "password"
-        ]
+        "required": ["token", "password"]
       },
       "MyTokensResponseDTO": {
         "type": "object",
@@ -2814,12 +2659,7 @@
             "description": "When the token expires."
           }
         },
-        "required": [
-          "id",
-          "label",
-          "createdAt",
-          "expiresAt"
-        ]
+        "required": ["id", "label", "createdAt", "expiresAt"]
       },
       "CreateBackupTargetDTO": {
         "type": "object",
@@ -2842,9 +2682,7 @@
             "description": "The six-digit authenticator code"
           }
         },
-        "required": [
-          "TOTP"
-        ]
+        "required": ["TOTP"]
       },
       "TwoFaEmailCodeVerifyDTO": {
         "type": "object",
@@ -2855,9 +2693,7 @@
             "description": "The six-digit emailed code"
           }
         },
-        "required": [
-          "code"
-        ]
+        "required": ["code"]
       },
       "TwoFaRecoveryDTO": {
         "type": "object",
@@ -2868,9 +2704,7 @@
             "description": "An unused recovery code"
           }
         },
-        "required": [
-          "code"
-        ]
+        "required": ["code"]
       },
       "TwoFaDisableDTO": {
         "type": "object",
@@ -2885,10 +2719,7 @@
             "description": "A current authenticator code"
           }
         },
-        "required": [
-          "password",
-          "TOTP"
-        ]
+        "required": ["password", "TOTP"]
       },
       "TwoFaRegenerateDTO": {
         "type": "object",
@@ -2899,9 +2730,7 @@
             "description": "A current authenticator code"
           }
         },
-        "required": [
-          "code"
-        ]
+        "required": ["code"]
       },
       "AdminCreateUserDTO": {
         "type": "object",
@@ -2919,33 +2748,20 @@
           },
           "role": {
             "type": "string",
-            "enum": [
-              "user",
-              "admin",
-              "super_admin"
-            ]
+            "enum": ["user", "admin", "super_admin"]
           }
         },
-        "required": [
-          "name",
-          "email"
-        ]
+        "required": ["name", "email"]
       },
       "AdminChangeRoleDTO": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
-            "enum": [
-              "user",
-              "admin",
-              "super_admin"
-            ]
+            "enum": ["user", "admin", "super_admin"]
           }
         },
-        "required": [
-          "role"
-        ]
+        "required": ["role"]
       }
     }
   }

@@ -2,6 +2,7 @@ import { atom } from 'jotai';
 
 import type { DirectReason } from '@/utils/stream-source';
 import type { TorrentInfo } from '@/types';
+import type { HafsFont, WarshFont } from '@/hooks/use-persistence';
 import { readPlaybackMode, writePlaybackMode, type PlaybackMode } from '@/utils/playback';
 import { DEFAULT_VOLUME, readVolume, toggleVolume } from '@/utils/volume';
 import type { Visualiser } from '@/utils/visualiser-models';
@@ -71,3 +72,10 @@ export const torrentErrorAtom = atom<string | undefined>(undefined);
 export const directFallbackAtom = atom<DirectReason>('none');
 /** Bumping this is the retry button; the torrent hook watches it. */
 export const retrySignalAtom = atom(0);
+
+/** Follow-along mode preferences (Hafs and Warsh al-Azraq ON by default). */
+export const followAlongAtom = atom(true);
+export const followAlongAhkamAtom = atom(true);
+export const hafsFontAtom = atom<HafsFont>('digitalkhatt');
+export const warshFontAtom = atom<WarshFont>('kfgqpc-warsh');
+export const wordLeadMsAtom = atom(0);

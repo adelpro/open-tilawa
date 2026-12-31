@@ -12,6 +12,7 @@ import { SiteRebuildService } from './site-rebuild.service';
 import { SettingsController } from '../settings/settings.controller';
 import { SwarmModule } from '../swarm/swarm.module';
 import { PublicRecitersController } from './public-reciters.controller';
+import { TimingsService } from './timings.service';
 
 /**
  * `SettingsService` arrives from `SettingsModule`: the tracker list is still this
@@ -27,7 +28,8 @@ import { PublicRecitersController } from './public-reciters.controller';
     CataloguePushService,
     SiteRebuildService,
     LinkSuggestionsService,
+    TimingsService,
   ],
-  exports: [RecitersService],
+  exports: [RecitersService, TimingsService],
 })
 export class RecitersModule {}

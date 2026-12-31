@@ -1,5 +1,7 @@
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import { Controller, Get, Header, NotFoundException, Param, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { RecitersService } from './reciters.service';
+import { TimingsService, riwayaEdition } from './timings.service';
 import { SwarmService } from '../swarm/swarm.service';
 import { UNKNOWN_SWARM } from '../swarm/swarm-health';
 
@@ -16,6 +18,7 @@ export class PublicRecitersController {
   constructor(
     private readonly reciters: RecitersService,
     private readonly swarm: SwarmService,
+    private readonly timings: TimingsService,
   ) {}
 
   /**
@@ -27,6 +30,25 @@ export class PublicRecitersController {
     const current = this.reciters.resolveSlug(slug);
     if (!current) throw new NotFoundException('no such slug');
     return { current };
+  }
+
+  /** Normalized per-surah word timings stored separately from torrent files. */
+  @Get('timings/:reciterId/:surah')
+  @Header('Cache-Control', 'public, max-age=86400')
+  @Header('Content-Type', 'application/json; charset=utf-8')
+  getTimings(
+    @Param('reciterId') reciterId: string,
+    @Param('surah') surah: string,
+    @Res() res: Response,
+  ): void {
+    const data = this.timings.readSurah(Number(reciterId), Number(surah));
+    if (!data) throw new NotFoundException('timings not available');
+    res.setHeader('ETag', data.etag);
+    if (res.req.headers['if-none-match'] === data.etag) {
+      res.status(304).end();
+      return;
+    }
+    res.status(200).send(data.json);
   }
 
   @Get('reciters')
@@ -45,19 +67,39 @@ export class PublicRecitersController {
     const swarm = this.swarm.snapshot();
 
     return {
-      reciters: reciters.map((reciter) => ({
-        id: reciter.id,
-        name: reciter.name,
-        nameAr: reciter.nameAr,
-        riwaya: reciter.riwaya,
-        slug: reciter.slug,
-        infohash: reciter.infohash,
-        magnet: reciter.magnet,
-        sizeBytes: reciter.sizeBytes,
-        fileCount: reciter.fileCount,
-        surahs: reciter.surahs,
-        swarm: swarm.get(reciter.infohash.trim().toLowerCase()) ?? UNKNOWN_SWARM,
-      })),
+      reciters: reciters.map((reciter) => {
+        const allowedEdition = riwayaEdition(reciter.riwaya, reciter.tariqCode);
+        const available =
+          Boolean(allowedEdition) &&
+          reciter.timingVerified &&
+          reciter.timingSurahs > 0 &&
+          reciter.timingEdition === allowedEdition;
+        return {
+          id: reciter.id,
+          name: reciter.name,
+          nameAr: reciter.nameAr,
+          riwaya: reciter.riwaya,
+          slug: reciter.slug,
+          infohash: reciter.infohash,
+          magnet: reciter.magnet,
+          sizeBytes: reciter.sizeBytes,
+          fileCount: reciter.fileCount,
+          surahs: reciter.surahs,
+          publisherName: reciter.publisherName,
+          contentLicense: reciter.contentLicense,
+          tariqCode: reciter.tariqCode,
+          mediaBackupBase: reciter.mediaBackupBase,
+          followAlong: {
+            available,
+            edition: available ? reciter.timingEdition : null,
+            provider: reciter.timingProvider,
+            release: reciter.timingRelease,
+            surahs: reciter.timingSurahs,
+            verified: reciter.timingVerified,
+          },
+          swarm: swarm.get(reciter.infohash.trim().toLowerCase()) ?? UNKNOWN_SWARM,
+        };
+      }),
       total,
       page: pageNum,
       range: limitNum,

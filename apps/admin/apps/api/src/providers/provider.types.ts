@@ -1,5 +1,5 @@
 /** The providers the console can read from. Adding one is a new module. */
-export const PROVIDER_IDS = ['itqan', 'mp3quran', 'quranfoundation'] as const;
+export const PROVIDER_IDS = ['itqan', 'mp3quran'] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
@@ -13,9 +13,9 @@ export function isProviderId(value: unknown): value is ProviderId {
  */
 export interface ProviderReleaseSummary {
   provider: ProviderId;
-  /** The provider's id for the person (Itqan reciter, MP3Quran reciter, QF chapter reciter). */
+  /** The provider's id for the person (Itqan reciter, MP3Quran reciter code). */
   reciterId: string;
-  /** The provider's id for this recording (Itqan recitation, MP3Quran moshaf). */
+  /** The provider's id for this recording (Itqan recitation id, MP3Quran v4 code e.g. `ali-jaber/r1`). */
   releaseId: string;
   /** Itqan folder slug; '' when the provider has no variants. */
   variant: string;
@@ -26,12 +26,23 @@ export interface ProviderReleaseSummary {
   style: string | null;
   surahCount: number;
   sizeBytes: number | null;
+  /** Optional provider metadata used for attribution, backup audio, and timing sync. */
+  tariqCode?: string | null;
+  publisherName?: string | null;
+  contentLicense?: string | null;
+  mediaBackupBase?: string | null;
+  timingLevel?: 'word' | 'ayah' | null;
+  timingSurahs?: number;
+  /** Numeric MP3Quran v4 recitation id used for timing-release CDN URLs. */
+  recitationNumericId?: number | null;
 }
 
 export interface ProviderTrack {
   surah: number;
   url: string;
   sizeBytes: number | null;
+  sha256?: string | null;
+  durationMs?: number | null;
 }
 
 /** A summary plus the track list the seeder needs. */

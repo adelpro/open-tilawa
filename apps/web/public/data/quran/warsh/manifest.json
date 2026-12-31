@@ -1,0 +1,716 @@
+{
+  "schema": 1,
+  "text": {
+    "name": "King Fahd Warsh word corpus (QUD normalized, tariq al-Azraq, v3.0.10)",
+    "url": "https://api.github.com/repos/QUD-Technologies/quranic-phonemizer/git/blobs/6b79fa72d1a5000199216abdd73b29f9c4ea3fd3",
+    "sha256": "895afacb310d319d1f75f112f675732b9f783b4ff85e2d272a6d118c4fbdbc3d",
+    "verses": 6214,
+    "words": 77425,
+    "license": "upstream URL and license not recorded by QUD; see docs/follow-along/data-sources.md"
+  },
+  "tajweed": {
+    "generator": "quranic-phonemizer",
+    "version": "3.0.10",
+    "tariq": "al-azraq",
+    "canonDigest": "cfd0519a9e2f1d4a190a84ea7f83709b",
+    "sha256": "3bfe968a04da5d5c87933875db757bd0fce6e1d476c78f016428c2d7edc3e013",
+    "license": "MIT",
+    "verses": 6214,
+    "annotatedVerses": 6133,
+    "annotations": 50043,
+    "blocked": 0
+  },
+  "totals": {
+    "verses": 6214,
+    "words": 77425,
+    "basmalaWords": 0,
+    "mapKeys": 6214
+  },
+  "corpusSha256": "b8324c0816f003ae46b7bd4bb6ff1d22c6bc552a5f60c2e8628d8a56aecfb4ca",
+  "files": [
+    {
+      "surah": 1,
+      "ayahs": 7,
+      "words": 25,
+      "sha256": "40be06f0863182e294cdae8c41ab9573091f2bd8fccebc17a4bd1000fcb6b59d"
+    },
+    {
+      "surah": 2,
+      "ayahs": 285,
+      "words": 6117,
+      "sha256": "63cc4f833ce1c5b13cb1a6e0f982fa480b4572b9c56710e9e206e5669032bc81"
+    },
+    {
+      "surah": 3,
+      "ayahs": 200,
+      "words": 3481,
+      "sha256": "005fc15946489649bc27b31a575fc7a11cb777d521ac7482d85814bedd94d66b"
+    },
+    {
+      "surah": 4,
+      "ayahs": 175,
+      "words": 3747,
+      "sha256": "87834dcc000e9cb55b3128cde209a53ef1a5103d2db0bef795202d43ddb43e33"
+    },
+    {
+      "surah": 5,
+      "ayahs": 122,
+      "words": 2804,
+      "sha256": "9d9baae5413032f68bfe240a1890e3e7bf6e3066760bc47aec851f617c15fefe"
+    },
+    {
+      "surah": 6,
+      "ayahs": 167,
+      "words": 3050,
+      "sha256": "d0a91878c7abd558130a4da611a095e53c06b30bed8b5c30e9ced0585e4cd2c7"
+    },
+    {
+      "surah": 7,
+      "ayahs": 206,
+      "words": 3320,
+      "sha256": "513348980a41b68ade7b502f3c1f99366093ad0fbdcb933a949af1c8a652df5e"
+    },
+    {
+      "surah": 8,
+      "ayahs": 76,
+      "words": 1234,
+      "sha256": "11b31d382ec2f0e1d35ead0d38fa1d92ef59e9f9a1f8842c551207fa52f4100b"
+    },
+    {
+      "surah": 9,
+      "ayahs": 130,
+      "words": 2498,
+      "sha256": "a866383be16fad5a37c45439912e3c14c4bc5ace43f77b5f4697b434ecc90852"
+    },
+    {
+      "surah": 10,
+      "ayahs": 109,
+      "words": 1833,
+      "sha256": "9ba92912cc2e041a91395779dc7124f71790c5522fb00946318aee8db9a97fa1"
+    },
+    {
+      "surah": 11,
+      "ayahs": 121,
+      "words": 1917,
+      "sha256": "896a134d8b75dcad2e6c39e844b802fb706ba5c07f5a940239209e6dc19ef03c"
+    },
+    {
+      "surah": 12,
+      "ayahs": 111,
+      "words": 1777,
+      "sha256": "e8fa00405c43d48e3d5e9cc221494334a0b2ebb1d4188a203d58b7a1c5151076"
+    },
+    {
+      "surah": 13,
+      "ayahs": 44,
+      "words": 854,
+      "sha256": "3ed36305468ed18bb3a5851a7e27fc0e581f291ee5dbba88c2495ab35130fe76"
+    },
+    {
+      "surah": 14,
+      "ayahs": 54,
+      "words": 830,
+      "sha256": "08cc4e1a60f5661125f12203c2fa2f90b56d28f3735585c41348a5a9657260db"
+    },
+    {
+      "surah": 15,
+      "ayahs": 99,
+      "words": 654,
+      "sha256": "eeb30957370d1147b06dbe7d7077b083500e44a5e9b05c25d0435327bda71fc9"
+    },
+    {
+      "surah": 16,
+      "ayahs": 128,
+      "words": 1844,
+      "sha256": "c6ec3457ba56c2529857495aa4dcc12ee759fd1504d777a80530a5c520c484d9"
+    },
+    {
+      "surah": 17,
+      "ayahs": 110,
+      "words": 1556,
+      "sha256": "82e26eb0860e4bdd877bdeb0c7f6eff32b3507852fa2cb4e9df1d294d7e39982"
+    },
+    {
+      "surah": 18,
+      "ayahs": 105,
+      "words": 1579,
+      "sha256": "d36213bc867f1530d3f8c8a593560163d4e1ead6debc892ea94f10d27aab68a7"
+    },
+    {
+      "surah": 19,
+      "ayahs": 99,
+      "words": 961,
+      "sha256": "37c6e7eca4b1cdb30ecb948a72911f968276a7ce21a692712204ee090bcc7770"
+    },
+    {
+      "surah": 20,
+      "ayahs": 134,
+      "words": 1335,
+      "sha256": "50df2ec55345fbe67e8566070f6c846e5ed1332c805b4dbb899f25bd43681c1d"
+    },
+    {
+      "surah": 21,
+      "ayahs": 111,
+      "words": 1169,
+      "sha256": "8aef641491cb05e0a103e004c15b5ddfafe963c39f761459d8bf9559715a0791"
+    },
+    {
+      "surah": 22,
+      "ayahs": 76,
+      "words": 1274,
+      "sha256": "eb7b63324f45176cd94c3760cfe5b9401134bdb89b93c7e896a22fe7a27fe233"
+    },
+    {
+      "surah": 23,
+      "ayahs": 119,
+      "words": 1050,
+      "sha256": "bda2f7f72b751db8cd6c752a4b4a9ddd40784670872a80a82f2e3e5eec8aa30f"
+    },
+    {
+      "surah": 24,
+      "ayahs": 62,
+      "words": 1316,
+      "sha256": "9e6a3c9b0119fcb5be105e5d24cc2196058b5a7b53bd0fc312a8a67b955211ae"
+    },
+    {
+      "surah": 25,
+      "ayahs": 77,
+      "words": 893,
+      "sha256": "c895d470754d483509033858a392f3ba989f17f37e51f1de63a123cfe6b0b0c0"
+    },
+    {
+      "surah": 26,
+      "ayahs": 226,
+      "words": 1318,
+      "sha256": "9a982251d8cc1fad4cde10b77cc1c2c77c4741f4e0b402f2d5972bd4f4a22d11"
+    },
+    {
+      "surah": 27,
+      "ayahs": 95,
+      "words": 1150,
+      "sha256": "46130631fff65c9c13cf1fa6f166939cd31688a0b2af02df8f7c388f51a52ac1"
+    },
+    {
+      "surah": 28,
+      "ayahs": 88,
+      "words": 1430,
+      "sha256": "07c7f4c170b9bf0ac73565cdcf1ee087f48e0b876c914901dbca60c9af03f954"
+    },
+    {
+      "surah": 29,
+      "ayahs": 69,
+      "words": 976,
+      "sha256": "ededd27c0c4a9d27ea8e6d4173a50ab12624c9d371341d476932dc60207c8c8e"
+    },
+    {
+      "surah": 30,
+      "ayahs": 59,
+      "words": 817,
+      "sha256": "dc524ff8509aeb9ea36d7af528255e1679b4fcb6548e02c481d55dc5cfcb5dcb"
+    },
+    {
+      "surah": 31,
+      "ayahs": 33,
+      "words": 546,
+      "sha256": "c8ef6dca4ca22418eae520bb342710da1ac5c022ddb8bb3650ba6fe4b59822f3"
+    },
+    {
+      "surah": 32,
+      "ayahs": 30,
+      "words": 372,
+      "sha256": "d7a9e44fea888d68f59d1810373c48793f3199751d4d110b751ca21eb062cab6"
+    },
+    {
+      "surah": 33,
+      "ayahs": 73,
+      "words": 1287,
+      "sha256": "ce2e5c6bae73bd1d88571c73912f9b83004f51a6660077a8075216f72b658b8e"
+    },
+    {
+      "surah": 34,
+      "ayahs": 54,
+      "words": 883,
+      "sha256": "64cf6414fb56996b32d5e40720cf5802b9c86731510d42eb0acaac9159b73f97"
+    },
+    {
+      "surah": 35,
+      "ayahs": 46,
+      "words": 775,
+      "sha256": "8ba9afffb82bfe4d2ec75200340e7fbedf485047bd6094fb30b0eec13d6105ef"
+    },
+    {
+      "surah": 36,
+      "ayahs": 82,
+      "words": 724,
+      "sha256": "0e9b4977ad19890b2da1b0392811b0fa8b98afb05424de34c0836f73c3171222"
+    },
+    {
+      "surah": 37,
+      "ayahs": 182,
+      "words": 861,
+      "sha256": "e38e62217dd7dca6bdc9458ff5ac14a0ab8abb7e4738231d4c63462cbee1c139"
+    },
+    {
+      "surah": 38,
+      "ayahs": 86,
+      "words": 733,
+      "sha256": "866ee2a378a51ce15d50380fcb243e8f9f6d23077e2467b58460fef9b2be76be"
+    },
+    {
+      "surah": 39,
+      "ayahs": 72,
+      "words": 1172,
+      "sha256": "4bb62d94afd7eb129ffe9ffa3037de9e6d6dc3f7a7c45c048ee3d34e74e9449a"
+    },
+    {
+      "surah": 40,
+      "ayahs": 84,
+      "words": 1218,
+      "sha256": "611dc5c4c7a758e213b187874e30149183c92dab63053e80f01d8d7997173303"
+    },
+    {
+      "surah": 41,
+      "ayahs": 53,
+      "words": 794,
+      "sha256": "e6f788b3f9bceab6b94f69e59e8e1b6f11e63348efb69d372fb5dc3187579832"
+    },
+    {
+      "surah": 42,
+      "ayahs": 50,
+      "words": 860,
+      "sha256": "8b1a91641a7d74384b8df87759772d40d2d8c52621a0d43fa94e81c7a397e041"
+    },
+    {
+      "surah": 43,
+      "ayahs": 89,
+      "words": 830,
+      "sha256": "127d2e26b0d9cd6919c6230e045d3063025ce7a4a0a3fe0a9ece5ada5221c212"
+    },
+    {
+      "surah": 44,
+      "ayahs": 56,
+      "words": 346,
+      "sha256": "13ae54b66e7d09de6e9aef44fd97ebd0456d1cb3833fe2663a424d314ab47a37"
+    },
+    {
+      "surah": 45,
+      "ayahs": 36,
+      "words": 488,
+      "sha256": "3a3f95c2cad472ebab0ccc17655d0d081a107995113cafc9ba4ad052ba96425d"
+    },
+    {
+      "surah": 46,
+      "ayahs": 34,
+      "words": 643,
+      "sha256": "95d778b1cc09fdcae64a35b4b343586fd5fba8248132f5a55dd1b5ee27a454b8"
+    },
+    {
+      "surah": 47,
+      "ayahs": 39,
+      "words": 539,
+      "sha256": "36e7f0acd8ee881816fd19a6cf53e9f8c2a60cb4295f07dd8bd333f68dbf0df1"
+    },
+    {
+      "surah": 48,
+      "ayahs": 29,
+      "words": 560,
+      "sha256": "6270f09d7385ee59450bbc45446af64a5ba8205f503ef6ffc88d835957196991"
+    },
+    {
+      "surah": 49,
+      "ayahs": 18,
+      "words": 347,
+      "sha256": "8910495ae3f72bc5679585c0db51f4f301d4b683146afe4b8da8cbf883efa07a"
+    },
+    {
+      "surah": 50,
+      "ayahs": 45,
+      "words": 373,
+      "sha256": "ec19ee379b1c0fec84c26e551dda9e720d098aae5b30693376c4f5f4d87f56c8"
+    },
+    {
+      "surah": 51,
+      "ayahs": 60,
+      "words": 360,
+      "sha256": "cb1cd69d791375dae36cbec58c973e6eac2d66dd60456fef63f41efb7c643a66"
+    },
+    {
+      "surah": 52,
+      "ayahs": 47,
+      "words": 312,
+      "sha256": "25df03c40b11b2a80f884e8fc8ab1f46fb1de3bfc9258cd67f90871d6a24ea5d"
+    },
+    {
+      "surah": 53,
+      "ayahs": 61,
+      "words": 360,
+      "sha256": "a42c68dfb05477dfe130784480280dc2622e288738ae11db5ff73619a6eb966a"
+    },
+    {
+      "surah": 54,
+      "ayahs": 55,
+      "words": 342,
+      "sha256": "3acf5feecc92e9ff28c0e758b33adc9f60b1eafe86f63719c8e1335d1cdc63c5"
+    },
+    {
+      "surah": 55,
+      "ayahs": 77,
+      "words": 351,
+      "sha256": "eba668491605d19b117a0f4bd274b5edb8a82152d1a9933dca588f0f9aa47fb8"
+    },
+    {
+      "surah": 56,
+      "ayahs": 99,
+      "words": 379,
+      "sha256": "ea8428e41bd4fc66a387a16525b025096936f59085f1f38f69143b7d38224f3b"
+    },
+    {
+      "surah": 57,
+      "ayahs": 28,
+      "words": 573,
+      "sha256": "faaac9e7167d2d04c52f0e9f37bdc23c51cd447e4c9371a8abb535320e194289"
+    },
+    {
+      "surah": 58,
+      "ayahs": 21,
+      "words": 472,
+      "sha256": "c016a45e9b5c77a67816321ac74390eb6399803ac6c1526cde9fbdd375a7a4b2"
+    },
+    {
+      "surah": 59,
+      "ayahs": 24,
+      "words": 445,
+      "sha256": "7e3737639aa11b7cd69a6a88ea1317e03a2d78e5157e4c3f4efa540d4f4b1f87"
+    },
+    {
+      "surah": 60,
+      "ayahs": 13,
+      "words": 348,
+      "sha256": "a924a6cdd0e221a428a44586be7300efa09d6172b961c62860bb76910bf1e1d1"
+    },
+    {
+      "surah": 61,
+      "ayahs": 14,
+      "words": 221,
+      "sha256": "061ed93817a02f36043f1f0fbe86be551e463cc95d341dda7ae2bcfaa1a043a0"
+    },
+    {
+      "surah": 62,
+      "ayahs": 11,
+      "words": 175,
+      "sha256": "faee76143f7b87dfbe54281559d09d2f2f6ede83ee9e2593b358f0d385646e69"
+    },
+    {
+      "surah": 63,
+      "ayahs": 11,
+      "words": 180,
+      "sha256": "eab688d7eb3abe5620f134c56c890a1c993cb76895f6b9679c2f0010d4ea4bed"
+    },
+    {
+      "surah": 64,
+      "ayahs": 18,
+      "words": 241,
+      "sha256": "bf17c77c7d355e16e11e0413bd968191a5405ceacdca6c0cb2e89b1036165698"
+    },
+    {
+      "surah": 65,
+      "ayahs": 12,
+      "words": 287,
+      "sha256": "d1baabede5a2b7f8a0d2860248325d7b2fae74d9313adfcb5b740d441caa2768"
+    },
+    {
+      "surah": 66,
+      "ayahs": 12,
+      "words": 249,
+      "sha256": "8d354384fcab0cf895519072c0eb4ff4346cf11a79aae84ee736f69b1140062e"
+    },
+    {
+      "surah": 67,
+      "ayahs": 31,
+      "words": 333,
+      "sha256": "2d4833bce9831df2488565326dea30e78848677bae74e79a712cd9bd807fbbaa"
+    },
+    {
+      "surah": 68,
+      "ayahs": 52,
+      "words": 300,
+      "sha256": "928bdede004ac0876764a65579667d542312b4a436c2203b4d56a9b2827f076f"
+    },
+    {
+      "surah": 69,
+      "ayahs": 52,
+      "words": 258,
+      "sha256": "f75b9577ac0465708c0266ae17d0a59c6443b641f320840d8f652d4e4e655fa2"
+    },
+    {
+      "surah": 70,
+      "ayahs": 44,
+      "words": 217,
+      "sha256": "f470b62a7473b8cf7b555713c3a531987fc4afe5a891c20b17dd6017640236b4"
+    },
+    {
+      "surah": 71,
+      "ayahs": 30,
+      "words": 226,
+      "sha256": "b282be4ec999d31b667e8caffec6ca36ea8df6d5eb389f427e0ac584900d3f12"
+    },
+    {
+      "surah": 72,
+      "ayahs": 28,
+      "words": 286,
+      "sha256": "3f4208dbff87e7de64709d3042f95b9371154d450dbad7f68d6f64d8950c09eb"
+    },
+    {
+      "surah": 73,
+      "ayahs": 18,
+      "words": 199,
+      "sha256": "229937536ce4ed394c24cf0946cae1b87e1506b977655e93438a2b594bb1d505"
+    },
+    {
+      "surah": 74,
+      "ayahs": 55,
+      "words": 255,
+      "sha256": "2664aa7d16f8e0e711d598d8c3a70dcb1f968c2decffd914688aa18da0cc5732"
+    },
+    {
+      "surah": 75,
+      "ayahs": 39,
+      "words": 164,
+      "sha256": "70b978e04b8536a3362b5034b393ea25b838b86829cacf5f28f851499805674b"
+    },
+    {
+      "surah": 76,
+      "ayahs": 31,
+      "words": 243,
+      "sha256": "9ceb165395c84fa597d72267142b448d40b68189361db721967e536a3f9986da"
+    },
+    {
+      "surah": 77,
+      "ayahs": 50,
+      "words": 181,
+      "sha256": "22f8b0c60c88fdace81ed70facb8f8acc12b1a0f9ccc5244b692a40e7ee45a5d"
+    },
+    {
+      "surah": 78,
+      "ayahs": 40,
+      "words": 173,
+      "sha256": "a2c6747a720b01aea776c37fe900d85637de1ea8a3e8398991380221932b717b"
+    },
+    {
+      "surah": 79,
+      "ayahs": 45,
+      "words": 179,
+      "sha256": "cc221ef0bf1e54181ffb6f2971cbafcb26f115dd17072dc619864b5be0b5ac89"
+    },
+    {
+      "surah": 80,
+      "ayahs": 42,
+      "words": 133,
+      "sha256": "4a0f82654d8736a5fe7dd1e73766f13a7a0ef751a507be663a5b49a5e574a20d"
+    },
+    {
+      "surah": 81,
+      "ayahs": 29,
+      "words": 104,
+      "sha256": "a31e12f071a3dfea61f5df782e72887263bef886cb90e01ccdd6fcf8f82220ea"
+    },
+    {
+      "surah": 82,
+      "ayahs": 19,
+      "words": 80,
+      "sha256": "69fdd901ff887832bbdaf520998043dca62d176c466809c093e4fc488123db57"
+    },
+    {
+      "surah": 83,
+      "ayahs": 36,
+      "words": 169,
+      "sha256": "d6bb2bc9dbe3f644d48b94eca094acbdcbff73fd37bc88c4637d348e26207e10"
+    },
+    {
+      "surah": 84,
+      "ayahs": 25,
+      "words": 107,
+      "sha256": "01a05b6801f9f5fcb33116cdde9f3add8192bcffab83319f6d26c9c0f9125a84"
+    },
+    {
+      "surah": 85,
+      "ayahs": 22,
+      "words": 109,
+      "sha256": "65124eed84ea3a745366b098339785c4380db81423d18c8a81ad43d6a604047f"
+    },
+    {
+      "surah": 86,
+      "ayahs": 17,
+      "words": 61,
+      "sha256": "2e8462fafec33ea66196f1de307bac5f9c414f6c5978fd17be26e82bcf18def9"
+    },
+    {
+      "surah": 87,
+      "ayahs": 19,
+      "words": 72,
+      "sha256": "522251b5fecdb810e1e6ef8f9f7ceff4593a7067c4281f590c574487fa4bee88"
+    },
+    {
+      "surah": 88,
+      "ayahs": 26,
+      "words": 92,
+      "sha256": "3dd4e5b61001581cc85ff2bdb78a48024ab451744a34f7abb6e766af8d77479a"
+    },
+    {
+      "surah": 89,
+      "ayahs": 32,
+      "words": 137,
+      "sha256": "64182c1e983caadd68f1dc7f7d766b2e78e7fca7be8645ddc1e92cb027d3c46d"
+    },
+    {
+      "surah": 90,
+      "ayahs": 20,
+      "words": 82,
+      "sha256": "0cdb762d44f2c090cde29797850862829e95f07dabae6c0cbc87d8a01a72033b"
+    },
+    {
+      "surah": 91,
+      "ayahs": 15,
+      "words": 54,
+      "sha256": "f1736d8a7d32cc8bbcb148466a7a029a311c47f05e84385a9231f057b3072943"
+    },
+    {
+      "surah": 92,
+      "ayahs": 21,
+      "words": 71,
+      "sha256": "75679abc1d3ef0e4d358e7eaca515acc132dc0f5018672c859571a1ab25d072f"
+    },
+    {
+      "surah": 93,
+      "ayahs": 11,
+      "words": 40,
+      "sha256": "f799c784eb2700169342704745585d4b3c89399886d6aeaf29af4ee71be56315"
+    },
+    {
+      "surah": 94,
+      "ayahs": 8,
+      "words": 27,
+      "sha256": "99b9d5beaa6325f6d9ea64cbd228321eb3ce54cc8ebedf9207e35b8daf3caae7"
+    },
+    {
+      "surah": 95,
+      "ayahs": 8,
+      "words": 34,
+      "sha256": "9a94d0a295f8c792a0a609dd8dc06690106c72db6a1b8c375ab5a9593e9beb6b"
+    },
+    {
+      "surah": 96,
+      "ayahs": 20,
+      "words": 72,
+      "sha256": "2c4d1e94cbacd1402c51eb503c2e470419a38ffd6e88e71b209d85aca1acf9cf"
+    },
+    {
+      "surah": 97,
+      "ayahs": 5,
+      "words": 30,
+      "sha256": "86b94d4719a9bcbd76c104955aa4e6088f836a039d8edd9ee3f586a1b840953c"
+    },
+    {
+      "surah": 98,
+      "ayahs": 8,
+      "words": 94,
+      "sha256": "a9f379b70df9ca0c6ae25d7000887a14c765718cd94caf0f1e8b4aa139796467"
+    },
+    {
+      "surah": 99,
+      "ayahs": 9,
+      "words": 36,
+      "sha256": "eecae435b03bb487ebe446b1ea4fe634a9509f47b6f8eefc3a41ba13361e5741"
+    },
+    {
+      "surah": 100,
+      "ayahs": 11,
+      "words": 40,
+      "sha256": "2a3a7c772cde958cbb1920d0cd2657d746a0bf2ebff569b5399d209bef9992e0"
+    },
+    {
+      "surah": 101,
+      "ayahs": 10,
+      "words": 36,
+      "sha256": "a0999ab6b272d5a3033f0a3c658df720b76e118e6153fdf9eb0f103e37c1df26"
+    },
+    {
+      "surah": 102,
+      "ayahs": 8,
+      "words": 28,
+      "sha256": "8c793f511b4dfcf9980321c148bd8191f41fa9a207c943e23d70a293ddbe30b0"
+    },
+    {
+      "surah": 103,
+      "ayahs": 3,
+      "words": 14,
+      "sha256": "a40e41e0e91b43673bc44fe653fcb78b1bacad9cfd8b8388918989f42d3bc5a7"
+    },
+    {
+      "surah": 104,
+      "ayahs": 9,
+      "words": 33,
+      "sha256": "e083b4360548cb9b070ef86b4c8e50cd306ee6a344f42ce027b8dd77a6a9b101"
+    },
+    {
+      "surah": 105,
+      "ayahs": 5,
+      "words": 23,
+      "sha256": "58526eea340c2652b423c9388d150387f4ee0205084bbde32f01691afd0b9126"
+    },
+    {
+      "surah": 106,
+      "ayahs": 5,
+      "words": 17,
+      "sha256": "5af461efb3db6a6304ea021dac7fc9eea9adb8f4b8ead00f05cd37bc2c951d56"
+    },
+    {
+      "surah": 107,
+      "ayahs": 6,
+      "words": 25,
+      "sha256": "05384f4d098098a060de8de727b74400fe780413181b388df777dca02b4c7f4f"
+    },
+    {
+      "surah": 108,
+      "ayahs": 3,
+      "words": 10,
+      "sha256": "2fb24e27fc6455b0fb301ca5e8cb2953a2de1f15c1100fe2c5d0ec8658db29ae"
+    },
+    {
+      "surah": 109,
+      "ayahs": 6,
+      "words": 26,
+      "sha256": "ce5b2035b9ef8782bfc9235abfaeb9c71194c1179fe93c6f5be4dcaac0307af2"
+    },
+    {
+      "surah": 110,
+      "ayahs": 3,
+      "words": 19,
+      "sha256": "0b1b10b34a37b88787dc18b8fca842ee32f1151d02c0c2e0738a9d3113c2c0f2"
+    },
+    {
+      "surah": 111,
+      "ayahs": 5,
+      "words": 23,
+      "sha256": "a99e2bf5e5cec68efcda91b9aa30a75b0ecbce911d4e6d800fc44ad0c49d3205"
+    },
+    {
+      "surah": 112,
+      "ayahs": 4,
+      "words": 15,
+      "sha256": "6580ba788688ec60fd11d0557aa5f7a4eb6a66b5df4532c2bde5e0e11f1c29cb"
+    },
+    {
+      "surah": 113,
+      "ayahs": 5,
+      "words": 23,
+      "sha256": "ce47e6229b7426e40ae612d78e525b19d34af81f91f49034dd2a68c2725be1ee"
+    },
+    {
+      "surah": 114,
+      "ayahs": 6,
+      "words": 20,
+      "sha256": "4e7119e8ad44441177bf831327cf95885c3679cfa28efe5deceb3beb3943cc77"
+    }
+  ]
+}

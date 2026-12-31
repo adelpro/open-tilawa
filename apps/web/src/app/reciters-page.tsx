@@ -10,6 +10,7 @@ import { navigate } from '@/hooks/use-route';
 import { isPlayingAtom } from '@/jotai/player';
 import type { Reciter } from '@/types';
 import { riwayaLabel } from '@/utils/riwaya';
+import { reciterSupportsFollowAlong } from '@/utils/follow-along-gate';
 import { reciterName } from '@/utils/reciter-name';
 
 /**
@@ -68,6 +69,7 @@ export default function RecitersPage() {
                     <span className="block truncate text-[1rem] text-ink">{reciterName(reciter, locale)}</span>
                     <span className="mt-1 block text-[0.75rem] text-muted">
                       {reciter.complet ? t.sheets.complete : t.sheets.partial}
+                      {reciterSupportsFollowAlong(reciter) ? ` · ${t.followAlong.badge}` : ''}
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full bg-line px-2 py-1 text-[0.75rem] text-ink">

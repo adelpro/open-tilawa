@@ -11,6 +11,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { SURAH_NAMES_EN } from '@/i18n/surah-names-en';
 import { formatBytes } from '@/utils/format-bytes';
 import { riwayaLabel } from '@/utils/riwaya';
+import { reciterSupportsFollowAlong } from '@/utils/follow-along-gate';
 import { reciterName } from '@/utils/reciter-name';
 import { filterReciters, filterSurahs } from '@/utils/search';
 import { surahsForRelease } from '@/utils/release-surahs';
@@ -876,6 +877,9 @@ export function ReciterSheet({
                       </span>
                       <span className="mt-1 flex items-center gap-2 text-[0.75rem] text-muted">
                         <span>{reciter.complet ? t.sheets.complete : t.sheets.partial}</span>
+                        {reciterSupportsFollowAlong(reciter) ? (
+                          <span>{`· ${t.followAlong.badge}`}</span>
+                        ) : null}
                         <span className="inline-flex items-center gap-1">
                           <Icon name="heart" size={16} weight="fill" />
                           <span className="tnum">{f}</span>

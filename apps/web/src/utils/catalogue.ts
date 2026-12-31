@@ -1,4 +1,4 @@
-import type { Reciter } from '@/types';
+import type { FollowAlongInfo, Reciter } from '@/types';
 import { cleanTorrentName } from '@/utils/reciter-name';
 import { sortByArabicName } from '@/utils/reciter-order';
 
@@ -18,6 +18,11 @@ export type CatalogueRow = {
   slug?: string | null;
   /** The surah ids the release carries; absent on an older catalogue. */
   surahs?: number[] | null;
+  publisherName?: string | null;
+  contentLicense?: string | null;
+  tariqCode?: string | null;
+  mediaBackupBase?: string | null;
+  followAlong?: FollowAlongInfo | null;
 };
 
 /** 114 surahs is the whole book; fewer means a partial release. */
@@ -65,6 +70,11 @@ export function toReciters(rows: CatalogueRow[]): Reciter[] {
       sizeBytes:
         typeof row.sizeBytes === 'number' && Number.isFinite(row.sizeBytes) ? row.sizeBytes : null,
       slug: (row.slug ?? '').trim(),
+      publisherName: row.publisherName ?? null,
+      contentLicense: row.contentLicense ?? null,
+      tariqCode: row.tariqCode ?? null,
+      mediaBackupBase: row.mediaBackupBase ?? null,
+      followAlong: row.followAlong ?? null,
     });
   }
 

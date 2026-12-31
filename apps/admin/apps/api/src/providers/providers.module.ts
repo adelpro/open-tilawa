@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { UsersModule } from '@/users/users.module';
 import { ItqanProvider } from './itqan/itqan.provider';
 import { Mp3QuranProvider } from './mp3quran/mp3quran.provider';
-import { QuranFoundationProvider } from './quranfoundation/quranfoundation.provider';
 import { ProviderRegistry } from './provider.registry';
 import { ProvidersController } from './providers.controller';
 
@@ -13,7 +12,7 @@ import { ProvidersController } from './providers.controller';
 @Module({
   imports: [UsersModule],
   controllers: [ProvidersController],
-  providers: [ItqanProvider, Mp3QuranProvider, QuranFoundationProvider, ProviderRegistry],
-  exports: [ProviderRegistry],
+  providers: [ItqanProvider, Mp3QuranProvider, ProviderRegistry],
+  exports: [ProviderRegistry, ItqanProvider, Mp3QuranProvider],
 })
 export class ProvidersModule {}

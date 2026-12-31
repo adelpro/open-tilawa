@@ -9,6 +9,7 @@ export type ShortcutHandlers = {
   onReciters: () => void;
   onSurahs: () => void;
   onMute: () => void;
+  onFollowAlong?: () => void;
   onHelp: () => void;
   onClose: () => void;
   /** Called on any shortcut, so a first-visit hint can retire itself. */
@@ -92,6 +93,11 @@ export function useShortcuts(enabled: boolean, handlers: ShortcutHandlers): void
         case 'm':
         case 'M':
           run.onMute();
+          break;
+        case 'f':
+        case 'F':
+          if (!run.onFollowAlong) return;
+          run.onFollowAlong();
           break;
         case '?':
           run.onHelp();

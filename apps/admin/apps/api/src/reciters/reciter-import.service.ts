@@ -12,6 +12,7 @@ import { ProviderRegistry } from '../providers/provider.registry';
 import type { ProviderId } from '../providers/provider.types';
 import { folderFromRelease } from './folder';
 import { RecitersService, type Reciter } from './reciters.service';
+import { TimingsService } from './timings.service';
 
 const FULL_QURAN = 114;
 
@@ -33,6 +34,7 @@ export class ReciterImportService {
     private readonly reciters: RecitersService,
     private readonly seeders: SeedersService,
     private readonly registry: ProviderRegistry,
+    private readonly timings: TimingsService,
   ) {}
 
   async start(input: {
@@ -44,6 +46,7 @@ export class ReciterImportService {
     seederId?: number;
     folderName?: string;
     publish?: boolean;
+    replaceReciterId?: number;
   }): Promise<Reciter> {
     const seederIds = [
       ...new Set(
@@ -73,7 +76,14 @@ export class ReciterImportService {
     }
 
     const variant = release.variant ?? '';
-    const existing = this.reciters
+    const replaceTarget = input.replaceReciterId
+      ? this.reciters.get(input.replaceReciterId)
+      : null;
+    if (input.replaceReciterId && !replaceTarget) {
+      throw new NotFoundException(`reciter ${input.replaceReciterId} not found`);
+    }
+
+    const existingByRelease = this.reciters
       .list()
       .find(
         (row) =>
@@ -81,15 +91,27 @@ export class ReciterImportService {
           row.releaseId === release.releaseId &&
           (row.variant ?? '') === variant,
       );
-    if (existing) {
-      if (existing.importState === 'downloading' || existing.importState === 'seeding') {
-        throw new ConflictException(`an import is already running for reciter ${existing.id}`);
+    if (existingByRelease && existingByRelease.id !== replaceTarget?.id) {
+      if (
+        existingByRelease.importState === 'downloading' ||
+        existingByRelease.importState === 'seeding'
+      ) {
+        throw new ConflictException(
+          `an import is already running for reciter ${existingByRelease.id}`,
+        );
       }
       // A row linked before it had a torrent is the same release, not a second
       // one. Import into it instead of refusing the operator's own link.
-      if (existing.magnet || existing.infohash) {
-        throw new ConflictException(`this release is already linked to reciter ${existing.id}`);
+      if (existingByRelease.magnet || existingByRelease.infohash) {
+        throw new ConflictException(
+          `this release is already linked to reciter ${existingByRelease.id}`,
+        );
       }
+    }
+
+    const existing = replaceTarget ?? existingByRelease ?? null;
+    if (existing && (existing.importState === 'downloading' || existing.importState === 'seeding')) {
+      throw new ConflictException(`an import is already running for reciter ${existing.id}`);
     }
 
     const folder = input.folderName?.trim() || folderFromRelease(release.name, release.riwaya);
@@ -99,10 +121,11 @@ export class ReciterImportService {
       );
     }
 
+    // Preserve the existing row's identity (id, slug, reciter_slugs, names) during in-place re-import.
     const row = existing
       ? this.reciters.update(existing.id, {
-          name: release.name,
-          nameAr: release.nameAr,
+          name: replaceTarget ? replaceTarget.name : release.name,
+          nameAr: replaceTarget ? replaceTarget.nameAr : release.nameAr,
           riwaya: release.riwaya,
           fileCount: release.surahCount,
           surahs: release.tracks.map((track) => track.surah),
@@ -111,6 +134,10 @@ export class ReciterImportService {
           reciterId: release.reciterId,
           releaseId: release.releaseId,
           variant,
+          publisherName: release.publisherName ?? null,
+          contentLicense: release.contentLicense ?? null,
+          tariqCode: release.tariqCode ?? null,
+          mediaBackupBase: release.mediaBackupBase ?? null,
         })!
       : this.reciters.add({
           name: release.name,
@@ -124,6 +151,10 @@ export class ReciterImportService {
           reciterId: release.reciterId,
           releaseId: release.releaseId,
           variant,
+          publisherName: release.publisherName ?? null,
+          contentLicense: release.contentLicense ?? null,
+          tariqCode: release.tariqCode ?? null,
+          mediaBackupBase: release.mediaBackupBase ?? null,
         });
 
     let primary: { seederId: number; jobId: string } | null = null;
@@ -222,6 +253,11 @@ export class ReciterImportService {
         if (status.state === 'done') {
           if (status.result) {
             this.reciters.completeImport(active.id, status.result, active.publish);
+            void this.timings.syncForReciter(active.id).catch((err) => {
+              this.logger.warn(
+                `timing sync after import for reciter #${active.id}: ${err instanceof Error ? err.message : err}`,
+              );
+            });
           } else {
             this.reciters.failImport(active.id, 'the node finished without a torrent');
           }

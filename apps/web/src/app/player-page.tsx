@@ -2,6 +2,8 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Icon from '@/components/icons';
+import FollowAlongControl from '@/components/follow-along-control';
+import FollowAlongStage from '@/components/follow-along-stage';
 import PlaybackModeControl from '@/components/playback-mode';
 import PlayerFooter from '@/components/player-footer';
 import VolumeControl from '@/components/volume-control';
@@ -13,17 +15,22 @@ import Visualiser from '@/components/visualiser';
 import { surahById } from '@/constants/surah';
 import { useLocale } from '@/hooks/use-locale';
 import { usePlayerNav } from '@/hooks/use-player-nav';
-import { getPosition, loadState, saveState } from '@/hooks/use-persistence';
+import { getPosition, loadState, patchSettings, saveState } from '@/hooks/use-persistence';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useReciters } from '@/hooks/use-reciters';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import { selectedReciterAtom } from '@/jotai/atom';
 import {
+  followAlongAhkamAtom,
+  followAlongAtom,
+  hafsFontAtom,
   isPlayingAtom,
   lastVolumeAtom,
   positionAtom,
   toggleMuteAtom,
   visualiserAtom,
+  warshFontAtom,
+  wordLeadMsAtom,
   rateAtom,
   retrySignalAtom,
   directFallbackAtom,
@@ -43,6 +50,7 @@ import { bootSelection } from '@/utils/boot-selection';
 import { surahInRelease } from '@/utils/release-surahs';
 import { normaliseVisualiser } from '@/utils/visualiser-models';
 import { riwayaLabel } from '@/utils/riwaya';
+import { getFollowAlongAvailability } from '@/utils/follow-along-gate';
 import { reciterName } from '@/utils/reciter-name';
 import { surahName } from '@/utils/surah-name';
 import { writeVolume } from '@/utils/volume';
@@ -120,6 +128,11 @@ export default function PlayerPage({
   const setLastVolume = useSetAtom(lastVolumeAtom);
   const toggleMute = useSetAtom(toggleMuteAtom);
   const [visualiser, setVisualiser] = useAtom(visualiserAtom);
+  const [followAlong, setFollowAlong] = useAtom(followAlongAtom);
+  const [followAlongAhkam, setFollowAlongAhkam] = useAtom(followAlongAhkamAtom);
+  const [hafsFont, setHafsFont] = useAtom(hafsFontAtom);
+  const [warshFont, setWarshFont] = useAtom(warshFontAtom);
+  const [wordLeadMs, setWordLeadMs] = useAtom(wordLeadMsAtom);
   const torrent = useAtomValue(torrentAtom);
   const directReason = useAtomValue(directFallbackAtom);
   const { surahId, duration, ready, track, selectSurah, playSurah, seekTo, next, previous } =
@@ -146,6 +159,13 @@ export default function PlayerPage({
     const stored = loadState();
     setRate(stored.settings.rate ?? 1);
     setVisualiser(normaliseVisualiser(stored.settings.visualiser));
+    if (stored.settings.followAlong !== undefined) setFollowAlong(stored.settings.followAlong);
+    if (stored.settings.followAlongAhkam !== undefined) {
+      setFollowAlongAhkam(stored.settings.followAlongAhkam);
+    }
+    if (stored.settings.hafsFont) setHafsFont(stored.settings.hafsFont);
+    if (stored.settings.warshFont) setWarshFont(stored.settings.warshFont);
+    if (stored.settings.wordLeadMs !== undefined) setWordLeadMs(stored.settings.wordLeadMs);
 
     // The address wins when it names a recitation: on `/listen/...` this returns null,
     // because restoring "where they stopped" is what used to overwrite the surah the
@@ -253,6 +273,16 @@ export default function PlayerPage({
     }
   }, []);
 
+  const toggleFollowAlong = useCallback(() => {
+    setFollowAlong((current) => {
+      const next = !current;
+      patchSettings({ followAlong: next });
+      return next;
+    });
+  }, [setFollowAlong]);
+
+  const followAlongAvailable = getFollowAlongAvailability(reciter, followAlong);
+
   useShortcuts(keyboard, {
     onPlayPause: () => setIsPlaying((value) => !value),
     onBack: () => seekTo(seekBy(position, -15, duration)),
@@ -262,6 +292,7 @@ export default function PlayerPage({
     onReciters: openReciters,
     onSurahs: openSurahs,
     onMute: () => toggleMute(),
+    onFollowAlong: toggleFollowAlong,
     onHelp: () => {
       openKeys();
       dismissHint();
@@ -372,11 +403,24 @@ export default function PlayerPage({
               </div>
             </div>
 
-            {/* The spectrum is the instrument's face: it sits directly on the
-                timeline, so a quiet band is a rest, never a hole. */}
-            <div className="now-wave">
-              <Visualiser playing={isPlaying} model={visualiser} height={wide ? 96 : 64} />
-            </div>
+            {/* Follow-along Mushaf line replaces the visualiser slot when active and available;
+                otherwise the quiet visualiser stays as the instrument face. */}
+            {followAlong && followAlongAvailable.enabled ? (
+              <FollowAlongStage
+                reciter={reciter}
+                surahId={surahId}
+                positionSec={position}
+                enabled={followAlong}
+                showAhkam={followAlongAhkam}
+                hafsFont={hafsFont}
+                warshFont={warshFont}
+                wordLeadMs={wordLeadMs}
+              />
+            ) : (
+              <div className="now-wave">
+                <Visualiser playing={isPlaying} model={visualiser} height={wide ? 96 : 64} />
+              </div>
+            )}
 
             <Scrubber
               position={position}
@@ -406,6 +450,11 @@ export default function PlayerPage({
                   onToggleMute={toggleMute}
                 />
                 <PlaybackModeControl />
+                <FollowAlongControl
+                  active={followAlong && followAlongAvailable.enabled}
+                  disabled={!getFollowAlongAvailability(reciter, true).enabled}
+                  onToggle={toggleFollowAlong}
+                />
               </div>
             </div>
 
@@ -491,6 +540,7 @@ export default function PlayerPage({
             { key: 'R', value: t.keys.reciters },
             { key: 'S', value: t.keys.surahList },
             { key: 'M', value: t.keys.mute },
+            { key: 'F', value: t.keys.followAlong },
             { key: '?', value: t.keys.help },
             { key: 'Esc', value: t.keys.close },
           ].map((row) => (

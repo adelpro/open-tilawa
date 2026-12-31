@@ -246,6 +246,11 @@ addPage('/about', (locale, copy) => {
           `<p><a href="https://itqan.dev" aria-label="Itqan"><img src="${SITE}/images/itqan.png" alt="Itqan" height="40" /></a> <a href="https://mp3quran.net" aria-label="MP3Quran"><img src="${SITE}/images/mp3quran.png" alt="MP3Quran" height="40" /></a></p>`,
       ) +
       fold(
+        'follow-along',
+        about.followAlong.title,
+        `<p>${escape(about.followAlong.p1)}</p><p>${escape(about.followAlong.p2)}</p><p>${escape(about.followAlong.p3)}</p>`,
+      ) +
+      fold(
         'faq',
         about.faq.title,
         `<dl>${about.faq.items.map((item) => `<dt>${escape(item.q)}</dt><dd>${escape(item.a)}</dd>`).join('')}</dl>` +

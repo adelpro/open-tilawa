@@ -728,6 +728,103 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (url.pathname.startsWith('/api/torrents/') && url.pathname.endsWith('/verify-files') && req.method === 'POST') {
+    const parts = url.pathname.split('/');
+    const hash = decodeURIComponent(parts[3] || '').trim().toLowerCase();
+    const torrent = hash && client.torrents.find((t) => t.infoHash.toLowerCase() === hash);
+    if (!torrent) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'torrent not found on this node' }));
+      return;
+    }
+
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 2_000_000) req.destroy();
+    });
+    req.on('end', async () => {
+      try {
+        const input = body.trim() ? JSON.parse(body) : {};
+        const expected = Array.isArray(input?.expected) ? input.expected : [];
+        const expectedBySurah = new Map();
+        for (const row of expected) {
+          const s = Number(row?.surah);
+          if (Number.isInteger(s) && s >= 1 && s <= 114) {
+            expectedBySurah.set(s, {
+              sha256: typeof row.sha256 === 'string' ? row.sha256.toLowerCase() : null,
+              bytes: Number.isFinite(Number(row.bytes)) ? Number(row.bytes) : null,
+            });
+          }
+        }
+
+        const fileBySurah = new Map();
+        for (const file of torrent.files) {
+          const match = String(file.name).match(/^(\d{1,3})\.mp3$/i);
+          if (!match) continue;
+          const s = Number(match[1]);
+          if (s >= 1 && s <= 114) fileBySurah.set(s, file);
+        }
+
+        const targets = expectedBySurah.size > 0
+          ? [...expectedBySurah.keys()].sort((a, b) => a - b)
+          : [...fileBySurah.keys()].sort((a, b) => a - b);
+
+        const files = [];
+        const mismatched = [];
+        const missing = [];
+        let matched = 0;
+
+        for (const surah of targets) {
+          const file = fileBySurah.get(surah);
+          if (!file) {
+            missing.push(surah);
+            continue;
+          }
+          const fullPath = path.join(torrent.path, file.path);
+          if (!fs.existsSync(fullPath)) {
+            missing.push(surah);
+            continue;
+          }
+          const stat = fs.statSync(fullPath);
+          const digest = await new Promise((resolve, reject) => {
+            const h = crypto.createHash('sha256');
+            const stream = fs.createReadStream(fullPath);
+            stream.on('data', (chunk) => h.update(chunk));
+            stream.on('end', () => resolve(h.digest('hex')));
+            stream.on('error', reject);
+          });
+          const exp = expectedBySurah.get(surah);
+          let match = true;
+          if (exp) {
+            if (exp.bytes !== null && stat.size !== exp.bytes) match = false;
+            if (exp.sha256 !== null && digest !== exp.sha256) match = false;
+          }
+          if (match) matched++;
+          else mismatched.push({ surah, expected: exp, actual: { sha256: digest, bytes: stat.size } });
+          files.push({ surah, bytes: stat.size, sha256: digest, match });
+        }
+
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            ok: mismatched.length === 0 && missing.length === 0 && targets.length > 0,
+            infoHash: torrent.infoHash.toLowerCase(),
+            checked: targets.length,
+            matched,
+            mismatched,
+            missing,
+            files,
+          }),
+        );
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+      }
+    });
+    return;
+  }
+
   if (url.pathname.startsWith('/api/torrents/') && req.method === 'DELETE') {
     const hash = url.pathname.split('/').pop();
     // `keepData=1` stops seeding but leaves the payload: the library is also the
