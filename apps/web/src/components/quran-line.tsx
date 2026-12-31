@@ -34,8 +34,8 @@ function fitFontSize(
 
 export default function QuranLine({
   words,
-  maxFontSize = 24,
-  minFontSize = 14,
+  maxFontSize = 21,
+  minFontSize = 10,
   singleLine = false,
   context = false,
   showAhkam = true,

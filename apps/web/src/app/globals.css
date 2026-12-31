@@ -513,12 +513,18 @@ input[type='search']::-webkit-search-decoration {
 
 .desk-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   /* One column, at the width the reading edge had when a list sat beside it:
      the wave and the scrubber should not stretch to the window. */
   width: 100%;
   max-width: 720px;
   margin-inline: auto;
+}
+
+.now {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .now-head {

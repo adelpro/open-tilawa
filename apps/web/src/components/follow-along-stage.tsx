@@ -16,12 +16,21 @@ import {
   indexLines,
   lineAt,
   loadSurahLines,
+  type QuranLineWord,
   type SurahLines,
 } from '@/services/mushaf-lines';
 import { loadSurah, type SurahData } from '@/services/quran-text';
-import { ruleGroupsForWord, type TajweedGroup } from '@/services/quran-text/rules';
+import { ayahWordChars, ruleGroupsForWord, type TajweedGroup } from '@/services/quran-text/rules';
 import type { Reciter } from '@/types';
+import { audioRef } from '@/utils/audio-ref';
 import { getFollowAlongAvailability } from '@/utils/follow-along-gate';
+
+/** Per-face fit values matching open-tarteel's SCRIPTURE_FONT_METRICS. */
+const FONT_METRICS: Readonly<Record<HafsFont | WarshFont, { maxFontSize: number; minFontSize: number }>> = {
+  amiri: { maxFontSize: 20, minFontSize: 10 },
+  digitalkhatt: { maxFontSize: 21, minFontSize: 10 },
+  'kfgqpc-warsh': { maxFontSize: 21, minFontSize: 10 },
+};
 
 export default function FollowAlongStage({
   reciter,
@@ -51,6 +60,11 @@ export default function FollowAlongStage({
   const [linesData, setLinesData] = useState<SurahLines | null>(null);
   const [timings, setTimings] = useState<NormalizedSurahTimings | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [active, setActive] = useState<{
+    ayah: number;
+    stored: number | null;
+    fallback: boolean;
+  }>({ ayah: 1, stored: null, fallback: false });
 
   useEffect(() => {
     if (!edition || !reciterId) {
@@ -63,6 +77,7 @@ export default function FollowAlongStage({
 
     const ctrl = new AbortController();
     setLoadFailed(false);
+    setActive({ ayah: 1, stored: null, fallback: false });
 
     Promise.all([
       loadSurah(surahId, edition, { signal: ctrl.signal }),
@@ -86,69 +101,128 @@ export default function FollowAlongStage({
     return () => ctrl.abort();
   }, [edition, reciterId, surahId]);
 
-  const lineIndex = useMemo(() => (linesData ? indexLines(linesData) : null), [linesData]);
+  const repairedByAyah = useMemo(() => {
+    const map = new Map<number, ReturnType<typeof buildAyahWordIntervals>>();
+    if (!edition || !surahData || !timings) return map;
 
-  const timeMs = Math.max(0, positionSec * 1000 + wordLeadMs);
-
-  const view = useMemo(() => {
-    if (!edition || !surahData || !lineIndex || !timings) return null;
-    const activeAyah = ayahAt(timings.ayahs, timeMs) ?? 1;
-    const ayahData = surahData.ayahs[activeAyah - 1];
-    if (!ayahData) return null;
-
-    const ayahTiming = timings.ayahs.find((row) => row.ayah === activeAyah);
-    const repaired = ayahTiming
-      ? buildAyahWordIntervals({
+    for (const row of timings.ayahs) {
+      const ayahData = surahData.ayahs[row.ayah - 1];
+      if (!ayahData) continue;
+      map.set(
+        row.ayah,
+        buildAyahWordIntervals({
           provider: timings.provider,
           edition,
           surah: surahId,
-          ayah: activeAyah,
+          ayah: row.ayah,
           wordCount: ayahData.w,
           basmalaWords: ayahData.b,
-          rawWords: ayahTiming.words,
-        })
-      : null;
+          rawWords: row.words,
+        }),
+      );
+    }
+    return map;
+  }, [edition, surahData, timings, surahId]);
 
-    const activeStored = repaired && !repaired.fallback ? wordAt(repaired.words, timeMs) : null;
-    const located = lineAt(lineIndex, surahData, activeAyah, activeStored);
-    if (!located) return null;
+  // Smooth rAF clock reading audioRef.current.currentTime directly, holding the
+  // last active word inside the same ayah during inter-word silence (open-tarteel).
+  useEffect(() => {
+    if (!edition || !surahData || !timings) return;
 
-    const words = buildMushafLineWords({
-      line: located.line,
-      index: lineIndex,
-      surahData,
-      active: { ayah: activeAyah, stored: activeStored },
-      edition,
-    });
-    if (!words) return null;
+    let frame = 0;
+    const tick = () => {
+      const el = audioRef.current;
+      const rawMs =
+        el && Number.isFinite(el.currentTime) ? el.currentTime * 1000 : positionSec * 1000;
+      const timeMs = Math.max(0, rawMs + wordLeadMs);
+      const ayah = ayahAt(timings.ayahs, timeMs) ?? 1;
+      const repaired = repairedByAyah.get(ayah);
+      const fallback = repaired?.fallback ?? true;
+      const stored = repaired && !fallback ? wordAt(repaired.words, timeMs) : null;
+
+      setActive((current) => {
+        const held = stored == null && current.ayah === ayah ? current.stored : stored;
+        if (
+          current.ayah === ayah &&
+          current.stored === held &&
+          current.fallback === fallback
+        ) {
+          return current;
+        }
+        return { ayah, stored: held, fallback };
+      });
+
+      frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [edition, surahData, timings, repairedByAyah, positionSec, wordLeadMs]);
+
+  const lineIndex = useMemo(() => (linesData ? indexLines(linesData) : null), [linesData]);
+
+  const view = useMemo(() => {
+    if (!edition || !surahData || !timings) return null;
+
+    const printed =
+      lineIndex && !active.fallback
+        ? (() => {
+            const located = lineAt(lineIndex, surahData, active.ayah, active.stored);
+            if (!located) return null;
+            const words = buildMushafLineWords({
+              line: located.line,
+              index: lineIndex,
+              surahData,
+              active: { ayah: active.ayah, stored: active.stored },
+              edition,
+            });
+            return words ? { words, singleLine: true } : null;
+          })()
+        : null;
+
+    let words: QuranLineWord[];
+    let singleLine: boolean;
+
+    if (printed) {
+      words = printed.words;
+      singleLine = true;
+    } else {
+      const ayahData = surahData.ayahs[active.ayah - 1];
+      if (!ayahData) return null;
+      const ayahWords = ayahWordChars(ayahData, edition).filter((w) => w.storedIndex > ayahData.b);
+      words = ayahWords.map((w) => ({
+        id: `${active.ayah}-${w.storedIndex}`,
+        chars: w.chars,
+        state: active.fallback
+          ? 'current'
+          : active.stored == null
+            ? 'upcoming'
+            : w.storedIndex < active.stored
+              ? 'spoken'
+              : w.storedIndex === active.stored
+                ? 'current'
+                : 'upcoming',
+      }));
+      words.push({
+        id: `m-${active.ayah}`,
+        chars: [],
+        markerNumber: active.ayah,
+      });
+      singleLine = false;
+    }
 
     const activeWord = words.find((w) => w.state === 'current');
     const activeGroups = activeWord
       ? ruleGroupsForWord(activeWord.chars, edition)
       : new Set<TajweedGroup>();
 
-    const nextLine = lineIndex.lines[located.lineIndex + 1];
-    const nextWords = nextLine
-      ? buildMushafLineWords({
-          line: nextLine,
-          index: lineIndex,
-          surahData,
-          active: {
-            ayah: nextLine.words.find(([, ord]) => ord > 0)?.[0] ?? activeAyah,
-            stored: null,
-          },
-          edition,
-        })
-      : null;
-
     return {
-      page: located.line.page,
-      ayah: activeAyah,
+      ayah: active.ayah,
       words,
-      nextWords,
+      singleLine,
       activeGroups,
     };
-  }, [edition, surahData, lineIndex, timings, surahId, timeMs]);
+  }, [edition, surahData, timings, lineIndex, active]);
 
   if (!enabled) return null;
 
@@ -161,7 +235,7 @@ export default function FollowAlongStage({
           : t.followAlong.noTimings;
     return (
       <div className="follow-along-stage" role="status">
-        <p className="text-[0.875rem] leading-relaxed text-muted text-center">{message}</p>
+        <p className="text-center text-[0.875rem] leading-relaxed text-muted">{message}</p>
       </div>
     );
   }
@@ -169,7 +243,7 @@ export default function FollowAlongStage({
   if (loadFailed) {
     return (
       <div className="follow-along-stage" role="status">
-        <p className="text-[0.875rem] leading-relaxed text-muted text-center">
+        <p className="text-center text-[0.875rem] leading-relaxed text-muted">
           {t.followAlong.noTimings}
         </p>
       </div>
@@ -185,35 +259,23 @@ export default function FollowAlongStage({
   }
 
   const font = availability.edition === 'warsh' ? warshFont : hafsFont;
+  const metrics = FONT_METRICS[font];
 
   return (
     <div className="follow-along-stage" aria-live="polite">
       <QuranLine
         words={view.words}
-        singleLine
+        maxFontSize={metrics.maxFontSize}
+        minFontSize={view.singleLine ? metrics.minFontSize : 16}
+        singleLine={view.singleLine}
         showAhkam={showAhkam}
         scriptureFont={font}
         edition={availability.edition}
         ariaLabel={t.followAlong.lineLabel(view.ayah)}
       />
-      {view.nextWords ? (
-        <QuranLine
-          words={view.nextWords}
-          singleLine
-          context
-          showAhkam={false}
-          maxFontSize={19}
-          minFontSize={13}
-          scriptureFont={font}
-          edition={availability.edition}
-        />
-      ) : null}
       {showAhkam ? (
         <AhkamRuleKey activeGroups={view.activeGroups} edition={availability.edition} />
       ) : null}
-      <p className="tnum text-[0.75rem] text-muted">
-        {t.followAlong.caption(view.page, view.ayah)}
-      </p>
     </div>
   );
 }

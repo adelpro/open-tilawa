@@ -62,13 +62,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   width: 100%;
-  min-height: 7.5rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 5.5rem;
   padding: 0.75rem 0;
+  overflow: hidden;
 }
 
 .quran-line {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -77,11 +81,13 @@
   row-gap: 0.1em;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   padding-inline: 0.5rem;
+  overflow: hidden;
   direction: rtl;
   color: var(--ink);
   font-family: 'Amiri', serif;
-  font-size: 1.5rem;
+  font-size: 1.3125rem;
   line-height: 1.9;
   white-space: normal;
 }
@@ -153,10 +159,11 @@
   align-items: baseline;
   justify-content: center;
   gap: 0.25rem 0.875rem;
+  max-width: 100%;
+  padding: 0 0.25rem;
   direction: rtl;
   list-style: none;
   margin: 0;
-  padding: 0;
 }
 
 .ahkam-key-item {
