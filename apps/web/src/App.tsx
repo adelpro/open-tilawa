@@ -20,8 +20,10 @@ import { BUILD_SOURCES, useReciters } from './hooks/use-reciters';
 import { listQualitiesForSource, type QualityOption } from './services/sources';
 import type { ReciterSourceId } from './types';
 import {
+  getDedupeEnabled,
   getEnabledSources,
   getSourceQualities,
+  setDedupeEnabled,
   setSourceQuality,
   toggleSource,
 } from './utils/source-preferences';
@@ -210,6 +212,7 @@ export default function App() {
   const [sourceQualities, setSourceQualitiesState] = useState<Partial<Record<ReciterSourceId, string>>>(() =>
     getSourceQualities(),
   );
+  const [dedupeReciters, setDedupeRecitersState] = useState<boolean>(() => getDedupeEnabled());
   const [providerQualities, setProviderQualities] = useState<Partial<Record<ReciterSourceId, QualityOption[]>>>({});
 
   useEffect(() => {
@@ -232,6 +235,10 @@ export default function App() {
 
   const handleSourceQuality = (id: ReciterSourceId, slug: string | null) => {
     setSourceQualitiesState(setSourceQuality(id, slug));
+  };
+
+  const handleDedupe = (enabled: boolean) => {
+    setDedupeRecitersState(setDedupeEnabled(enabled));
   };
   const remoteSettings = useAtomValue(userSettingsAtom);
 
@@ -551,6 +558,8 @@ export default function App() {
             sourceQualities={sourceQualities}
             providerQualities={providerQualities}
             onSourceQuality={handleSourceQuality}
+            dedupe={dedupeReciters}
+            onDedupe={handleDedupe}
             followAlong={followAlong}
             onFollowAlong={chooseFollowAlong}
             followAlongAhkam={followAlongAhkam}

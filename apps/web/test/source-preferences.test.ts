@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  getDedupeEnabled,
   getEnabledSources,
   getSourceQualities,
+  setDedupeEnabled,
   setSourceQuality,
   toggleSource,
 } from '../src/utils/source-preferences.ts';
@@ -46,4 +48,13 @@ test('setSourceQuality persists per-provider quality and clears on null', () => 
 
   assert.deepEqual(setSourceQuality('fanar', null, store), {});
   assert.deepEqual(getSourceQualities(store), {});
+});
+
+test('getDedupeEnabled defaults to true and persists toggling', () => {
+  const store = memoryStorage();
+  assert.equal(getDedupeEnabled(store), true);
+  assert.equal(setDedupeEnabled(false, store), false);
+  assert.equal(getDedupeEnabled(store), false);
+  assert.equal(setDedupeEnabled(true, store), true);
+  assert.equal(getDedupeEnabled(store), true);
 });

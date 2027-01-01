@@ -109,3 +109,21 @@ export function setSourceQuality(
   notifyChange();
   return next;
 }
+
+export function getDedupeEnabled(storage: Readable | null = local()): boolean {
+  try {
+    return storage?.getItem(STORAGE_KEYS.dedupe) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setDedupeEnabled(enabled: boolean, storage: Writable | null = local()): boolean {
+  try {
+    storage?.setItem(STORAGE_KEYS.dedupe, enabled ? 'on' : 'off');
+  } catch {
+    // Ignored when storage is unavailable.
+  }
+  notifyChange();
+  return enabled;
+}

@@ -31,9 +31,13 @@ export function getAdapter(id: ReciterSourceId): ReciterSourceAdapter {
 function normalizeIdentityKey(name: string, riwaya: string): string {
   const cleanName = name
     .normalize('NFKD')
-    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/^(?:الشيخ|القارئ|القاري)\s+/, '')
     .toLowerCase();
   return `${cleanName}|${riwaya.trim().toLowerCase()}`;
 }
@@ -79,6 +83,7 @@ export async function fetchRecitersFromAdapters(
     signal?: AbortSignal;
     qualities?: Partial<Record<ReciterSourceId, string | null>>;
     maxPerAdapter?: number;
+    dedupe?: boolean;
   },
 ): Promise<Reciter[]> {
   const registry = options?.adapters ?? ADAPTER_REGISTRY;
@@ -114,7 +119,9 @@ export async function fetchRecitersFromAdapters(
     throw new Error('All enabled reciter adapters failed');
   }
 
-  return dedupeReciters(collected);
+  return options?.dedupe === false
+    ? sortByArabicName(collected, (reciter) => reciter.name)
+    : dedupeReciters(collected);
 }
 
 /** Fetch dynamic quality options for a provider if its adapter exposes `listQualities()`. */

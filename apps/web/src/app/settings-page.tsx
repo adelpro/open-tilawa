@@ -76,6 +76,8 @@ export default function SettingsPage({
   sourceQualities,
   providerQualities,
   onSourceQuality,
+  dedupe,
+  onDedupe,
   followAlong,
   onFollowAlong,
   followAlongAhkam,
@@ -110,6 +112,8 @@ export default function SettingsPage({
   sourceQualities: Partial<Record<ReciterSourceId, string>>;
   providerQualities: Partial<Record<ReciterSourceId, QualityOption[]>>;
   onSourceQuality: (id: ReciterSourceId, slug: string | null) => void;
+  dedupe: boolean;
+  onDedupe: (enabled: boolean) => void;
   followAlong: boolean;
   onFollowAlong: (enabled: boolean) => void;
   followAlongAhkam: boolean;
@@ -393,6 +397,26 @@ export default function SettingsPage({
               );
             })}
           </Group>
+
+          {availableSources.length > 1 ? (
+            <Group
+              icon={<Icon name="users" size={20} />}
+              title={t.settings.dedupe}
+              hint={t.settings.dedupeHint}
+            >
+              {[true, false].map((value) => (
+                <button
+                  key={String(value)}
+                  type="button"
+                  onClick={() => onDedupe(value)}
+                  aria-pressed={dedupe === value}
+                  className={cn(chip, dedupe === value ? chipOn : chipOff)}
+                >
+                  {value ? t.settings.shareOn : t.settings.shareOff}
+                </button>
+              ))}
+            </Group>
+          ) : null}
 
           {enabledSources.some((id) => (providerQualities[id]?.length ?? 0) > 0) ? (
             <Group

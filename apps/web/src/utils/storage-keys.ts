@@ -42,6 +42,8 @@ export const STORAGE_KEYS = {
   sources: `${NS}:sources`,
   /** JSON map of preferred quality slug per provider (e.g. `{"fanar":"128kbps"}`). */
   sourceQualities: `${NS}:source-qualities`,
+  /** `on` | `off` — whether cross-provider duplicates collapse to Fanar (default `on`). */
+  dedupe: `${NS}:dedupe`,
 } as const;
 
 /**

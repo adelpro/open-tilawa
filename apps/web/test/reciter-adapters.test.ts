@@ -226,6 +226,36 @@ test('dedupeReciters prefers Fanar API over MP3Quran v4 on infohash or (name, ri
   assert.equal(result.find((r) => r.name === 'إبراهيم الأخضر')?.source, 'mp3quran');
 });
 
+test('dedupeReciters folds Arabic orthographic variants and honorifics, and respects dedupe=false', async () => {
+  const base: Omit<Reciter, 'id' | 'source' | 'infohash' | 'name'> = {
+    nameEn: 'Test',
+    magnet: '',
+    riwaya: 'Hafs',
+    complet: true,
+    surahs: null,
+    sizeBytes: null,
+    slug: 'test',
+  };
+
+  const fanarIbrahim = { ...base, id: 1_000_001, source: 'fanar' as const, infohash: '1111', name: 'الشيخ إبراهـيم الأخضر' };
+  const mp3qIbrahim = { ...base, id: 2_000_001, source: 'mp3quran' as const, infohash: '2222', name: 'ابراهيم الاخضر' };
+  const fanarMakkah = { ...base, id: 1_000_002, source: 'fanar' as const, infohash: '3333', name: 'قارئ مكة' };
+  const mp3qMakkah = { ...base, id: 2_000_002, source: 'mp3quran' as const, infohash: '4444', name: 'القارئ قاري مكه' };
+
+  const deduped = dedupeReciters([mp3qIbrahim, fanarIbrahim, mp3qMakkah, fanarMakkah]);
+  assert.equal(deduped.length, 2);
+  assert.ok(deduped.every((r) => r.source === 'fanar'));
+
+  const both = await fetchRecitersFromAdapters(['fanar', 'mp3quran'], {
+    dedupe: false,
+    adapters: {
+      fanar: { id: 'fanar', async listReciters() { return [fanarIbrahim]; } },
+      mp3quran: { id: 'mp3quran', async listReciters() { return [mp3qIbrahim]; } },
+    },
+  });
+  assert.equal(both.length, 2);
+});
+
 test('fetchRecitersFromAdapters isolates a failing adapter and throws only when all fail', async () => {
   const okReciter: Reciter = {
     id: 2_000_001,
