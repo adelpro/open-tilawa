@@ -2,6 +2,9 @@
   "name": "open-tilawa",
   "main": "./worker/index.ts",
   "compatibility_date": "2027-01-01",
+  "observability": {
+    "enabled": false
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
