@@ -8,7 +8,8 @@
  * The reload is guarded twice: only when a controller already existed (a first
  * install claiming the page must not reload it) and only once per page.
  */
-const SW_URL = import.meta.env.DEV ? '/dev-sw.js?dev-sw' : '/sw.js';
+const IS_DEV = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+const SW_URL = IS_DEV ? '/dev-sw.js?dev-sw' : '/sw.js';
 
 let pending: Promise<ServiceWorkerRegistration | undefined> | null = null;
 let reloading = false;
@@ -29,7 +30,7 @@ export function registerAppWorker(): Promise<ServiceWorkerRegistration | undefin
     try {
       const registration = await navigator.serviceWorker.register(
         SW_URL,
-        import.meta.env.DEV ? { scope: '/', type: 'module' } : { scope: '/' },
+        IS_DEV ? { scope: '/', type: 'module' } : { scope: '/' },
       );
       // Ask once per load: a tab left open for days should still pick up a deploy.
       void registration.update?.().catch(() => undefined);

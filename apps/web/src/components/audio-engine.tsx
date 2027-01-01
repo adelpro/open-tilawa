@@ -30,7 +30,13 @@ import { completeEvent, errorEvent, playEvent, type TelemetryEvent } from '@/uti
 import { streamSourceFor } from '@/utils/stream-source';
 import { notifyCompanion } from '@/utils/companion';
 import type { DirectReason } from '@/utils/stream-source';
-import { choosePlaybackSource, resolveWebSeedBase, shouldRetryDirect, webSeedUrlForFile } from '@/utils/webseed';
+import {
+  choosePlaybackSource,
+  installWebSeedFetchSanitizer,
+  resolveWebSeedBase,
+  shouldRetryDirect,
+  webSeedUrlForFile,
+} from '@/utils/webseed';
 import { sameRelease } from '@/utils/release';
 import { surahIdOf } from '@/utils/surah-id';
 
@@ -58,6 +64,7 @@ function getStreamURL(file: unknown): string | undefined {
  * UMD file as a module.
  */
 async function loadWebTorrent(): Promise<void> {
+  installWebSeedFetchSanitizer();
   if ((window as any).WebTorrent) return;
   const url = new URL(`${import.meta.env.BASE_URL}webtorrent.min.js`, window.location.origin).href;
 

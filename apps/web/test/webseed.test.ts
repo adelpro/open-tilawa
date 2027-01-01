@@ -3,15 +3,18 @@ import { test } from 'node:test';
 
 import {
   choosePlaybackSource,
+  installWebSeedFetchSanitizer,
   mediaBase,
   mediaFileUrl,
   mediaUrlForFile,
   resolveWebSeedBase,
+  sanitizeWebSeedFetchInit,
   shouldAddWebSeed,
   shouldRetryDirect,
   webSeedFileUrl,
   webSeedUrlForFile,
 } from '../src/utils/webseed.ts';
+import { hasStreamingServer } from '../src/utils/webtorrent-client.ts';
 
 test('the web seed waits for silence, not for an empty swarm', () => {
   const base = { ready: true, idle: false, stalledMs: 8000, alreadyAdded: false };
@@ -145,4 +148,108 @@ test('external BEP 19 web seed base and custom grace period work alongside legac
     shouldAddWebSeed({ ready: true, idle: false, stalledMs: 2_499, alreadyAdded: false, graceMs: 2_500 }),
     false,
   );
+});
+
+test('sanitizeWebSeedFetchInit strips Cache-Control and user-agent only on range requests with blocked headers', () => {
+  const objInit: RequestInit = {
+    cache: 'no-store',
+    method: 'GET',
+    headers: {
+      'Cache-Control': 'no-store',
+      'user-agent': 'WebTorrent/3.0.21 (https://webtorrent.io)',
+      range: 'bytes=0-16383',
+    },
+  };
+  assert.deepEqual(sanitizeWebSeedFetchInit(objInit), {
+    cache: 'no-store',
+    method: 'GET',
+    headers: { range: 'bytes=0-16383' },
+  });
+
+  const headersInit: RequestInit = {
+    cache: 'no-store',
+    headers: new Headers([
+      ['cache-control', 'no-store'],
+      ['User-Agent', 'WebTorrent/3.0.21'],
+      ['Range', 'bytes=100-200'],
+      ['X-Test', 'keep'],
+    ]),
+  };
+  assert.deepEqual(sanitizeWebSeedFetchInit(headersInit), {
+    cache: 'no-store',
+    headers: { range: 'bytes=100-200', 'x-test': 'keep' },
+  });
+
+  const tupleInit: RequestInit = {
+    headers: [
+      ['Cache-Control', 'no-store'],
+      ['USER-AGENT', 'WebTorrent/3.0.21'],
+      ['range', 'bytes=0-1'],
+    ],
+  };
+  assert.deepEqual(sanitizeWebSeedFetchInit(tupleInit), {
+    headers: { range: 'bytes=0-1' },
+  });
+
+  // Untouched by reference for normal app calls or clean range requests.
+  const normalApi: RequestInit = {
+    headers: {
+      'Cache-Control': 'no-cache',
+      Authorization: 'Bearer token',
+    },
+  };
+  assert.strictEqual(sanitizeWebSeedFetchInit(normalApi), normalApi);
+
+  const cleanRange: RequestInit = { headers: { range: 'bytes=0-10' } };
+  assert.strictEqual(sanitizeWebSeedFetchInit(cleanRange), cleanRange);
+
+  const noHeaders: RequestInit = { cache: 'no-store' };
+  assert.strictEqual(sanitizeWebSeedFetchInit(noHeaders), noHeaders);
+  assert.equal(sanitizeWebSeedFetchInit(undefined), undefined);
+});
+
+test('installWebSeedFetchSanitizer wraps fetch once, preserves receiver, and strips WebConn headers', async () => {
+  const seen: { receiver: unknown; init: RequestInit | undefined }[] = [];
+  const fakeTarget: { fetch?: typeof fetch } = {};
+  const originalFetch = async function (
+    this: unknown,
+    _input: RequestInfo | URL,
+    init?: RequestInit,
+  ) {
+    seen.push({ receiver: this, init });
+    return new Response('ok');
+  };
+  fakeTarget.fetch = originalFetch as typeof fetch;
+
+  installWebSeedFetchSanitizer(fakeTarget);
+  const wrappedOnce = fakeTarget.fetch;
+  installWebSeedFetchSanitizer(fakeTarget);
+  assert.strictEqual(fakeTarget.fetch, wrappedOnce);
+
+  await fakeTarget.fetch?.('https://storage.cms.itqan.dev/media/001.mp3', {
+    cache: 'no-store',
+    headers: {
+      'Cache-Control': 'no-store',
+      'user-agent': 'WebTorrent/3.0.21',
+      range: 'bytes=0-511',
+    },
+  });
+
+  assert.equal(seen.length, 1);
+  assert.strictEqual(seen[0].receiver, fakeTarget);
+  assert.deepEqual(seen[0].init, {
+    cache: 'no-store',
+    headers: { range: 'bytes=0-511' },
+  });
+});
+
+test('hasStreamingServer requires both _server and an active service worker controller', () => {
+  const withServer = { _server: {} } as never;
+  const withoutServer = {} as never;
+
+  assert.equal(hasStreamingServer(withServer, { serviceWorker: { controller: {} } }), true);
+  assert.equal(hasStreamingServer(withServer, { serviceWorker: { controller: null } }), false);
+  assert.equal(hasStreamingServer(withServer, { serviceWorker: undefined }), false);
+  assert.equal(hasStreamingServer(withServer, undefined), false);
+  assert.equal(hasStreamingServer(withoutServer, { serviceWorker: { controller: {} } }), false);
 });

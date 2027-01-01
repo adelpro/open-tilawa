@@ -93,7 +93,11 @@ head -n 1 node_modules/webtorrent/dist/sw.min.js > /tmp/sw.js   # drop the sourc
 # src/service-worker/webtorrent.js
 ```
 
-Then rebuild and re-check streaming.
+Then rebuild and re-check streaming. Keep `public/webtorrent.min.js` completely
+unmodified from upstream — BEP 19 CORS preflight header sanitization (stripping
+WebTorrent's `Cache-Control` and `user-agent` headers on `range` requests) is
+applied at runtime via `installWebSeedFetchSanitizer()` in
+`src/utils/webseed.ts` before the bundle loads.
 
 ## Verifying streaming
 

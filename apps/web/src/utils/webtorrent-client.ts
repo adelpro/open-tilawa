@@ -73,7 +73,15 @@ export function getWebTorrentClient(): Promise<Instance> {
   return clientPromise;
 }
 
-/** True when the browser server is up, i.e. `file.streamURL` is usable. */
-export function hasStreamingServer(client: Instance): boolean {
-  return Boolean((client as any)._server);
+/**
+ * True when the browser server is up AND a service worker controls this page.
+ * On a hard refresh (Ctrl+Shift+R) or first uncontrolled load, `registration.active`
+ * can exist while `navigator.serviceWorker.controller` is null — requesting
+ * `/webtorrent/*` then bypasses the worker and hits the SPA fallback (`index.html`).
+ */
+export function hasStreamingServer(
+  client: Instance,
+  nav: { serviceWorker?: { controller?: unknown } } | undefined = globalThis.navigator,
+): boolean {
+  return Boolean((client as any)._server) && Boolean(nav?.serviceWorker?.controller);
 }

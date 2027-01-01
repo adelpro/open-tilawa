@@ -85,18 +85,36 @@ For a multi-file torrent, BEP 19 constructs `<url-list>/<info.name>/<file.path>`
 | **Fanar API** (`storage.cms.itqan.dev`) | `https://storage.cms.itqan.dev/media/uploads/assets/{asset_id}/recitations/` | `{quality_id}` | `{surah:03}-{token}.mp3` or `001.mp3` | Verified (`204`/`206`, `ACA-Origin: *`) |
 | **MP3Quran v4** (`cdn.mp3quran.net`) | `https://cdn.mp3quran.net/audio/{reciter_code}/` | `{riwaya_dir}` (e.g. `r1`) | `001.mp3` | Verified (`204`/`206`, `ACA-Origin: *`, `immutable`) |
 
+### BEP 19 CORS preflight sanitizer (`installWebSeedFetchSanitizer`)
+
+`webtorrent@3.0.21`'s internal `WebConn` sends both `"Cache-Control": "no-store"` and `"user-agent": "WebTorrent/..."` in `headers` on every BEP 19 HTTP Range request (`node_modules/webtorrent/lib/webconn.js`). Because those are non-safelisted headers, browsers send an `OPTIONS` preflight with `Access-Control-Request-Headers: cache-control, range, user-agent`:
+
+- **MP3Quran (`cdn.mp3quran.net`):** returns `204` (`access-control-allow-headers: cache-control, range, user-agent`).
+- **Fanar R2 (`storage.cms.itqan.dev`):** returns `204` for `range` alone, but rejects `cache-control` or `user-agent` with **`HTTP/2 403`**. Previously, that blocked `WebConn` at `t = 0 ms`, held `/webtorrent/*` open until the Service Worker's 5-second pull timeout fired, triggered `MEDIA_ERR_SRC_NOT_SUPPORTED` (`code = 4`), and fell back to `afterDrop` direct HTTP.
+
+Rather than patching the vendored `apps/web/public/webtorrent.min.js` bundle (which gets overwritten on upstream upgrades), `installWebSeedFetchSanitizer()` in `src/utils/webseed.ts` wraps `self.fetch` right before `loadWebTorrent()` evaluates `/webtorrent.min.js` (which captures `const Se = self.fetch` once at module load). When a request carries `range` alongside `cache-control` or `user-agent`, the wrapper strips only those two headers while keeping `range: bytes=...` and `cache: 'no-store'` intact. Normal API calls without `range` are passed through by reference untouched, and any future R2/S3 provider with strict `AllowedHeaders: ["range"]` works automatically.
+
+*(Upstream suggestion for Fanar: adding `"cache-control"` and `"user-agent"` to R2 CORS `AllowedHeaders` on `storage.cms.itqan.dev` lets external/unwrapped WebTorrent clients connect directly too, though Tilawah v2 does not depend on it.)*
+
+### Startup behavior: BEP 19 WebSeed at `0 ms` vs. uncontrolled tab direct HTTP
+
+- **Embedded `url-list` at `0 ms`:** When a `.torrent` carries `url-list`, WebTorrent attaches the HTTP WebSeed as soon as metadata parses. `adoptEmbeddedWebSeed()` in `hooks/use-torrent.ts` marks `webSeedAdded = true` immediately at `ready` so the UI never flashes `بانتظار الأقران` while pieces are already arriving over HTTP — downloading each byte once, verifying SHA-1, streaming to `<audio>`, and immediately seeding to peers.
+- **Uncontrolled tabs / hard refreshes (`Ctrl+Shift+R`):** `registration.active` can be truthy while `navigator.serviceWorker.controller` is `null`. `hasStreamingServer()` in `utils/webtorrent-client.ts` now requires **both** `client._server` and `navigator.serviceWorker.controller`; when uncontrolled, playback starts immediately on `directURL` (`nostream`) instead of requesting `/webtorrent/*` and hitting the SPA fallback (`index.html`).
+- **Fresh index manifests:** `src/sw.js` excludes `/p2p-index/` from Workbox's `StaleWhileRevalidate` runtime cache (alongside `/torrents/`) so updated `fanar.json` / `mp3quran.json` files take effect immediately after a sync.
+
 ### Key streaming-core files in `apps/web/src/`
 
 | File | Responsibility |
 |---|---|
-| `types/reciter.ts` | Defines `ReciterSourceId = 'fanar' | 'mp3quran'` and optional `source`, `torrentUrl`, `webSeedUrl`, `webSeedGraceMs`, `trackers`, `sourceRef` fields on `Reciter`. |
+| `types/reciter.ts` | Defines `ReciterSourceId = 'fanar' | 'mp3quran'`, `RecitationStyle`, and optional `source`, `torrentUrl`, `webSeedUrl`, `webSeedGraceMs`, `trackers`, `sourceRef`, `style`, and `alternates` fields on `Reciter`. |
 | `utils/torrent-session.ts` | Singleton session keyed by `infohash`. Fetches `options.torrentUrl` first (else `/torrents/<infoHash>.torrent?v=<APP_VERSION>`), falling back to `options.magnet` only when provided. |
 | `utils/release.ts` | `sameRelease(a, b)` matches both magnet URIs and bare 40-char hex `infohash` strings (critical because v2 adapter reciters have empty `magnet`). |
-| `utils/webseed.ts` | `resolveWebSeedBase()`, `webSeedFileUrl()`, `webSeedUrlForFile()`, and `shouldAddWebSeed()` with configurable `graceMs` (default `8_000` ms; `2_500` ms for v2 adapters). |
-| `hooks/use-torrent.ts` | Opens sessions from `(infohash && torrentUrl)` without requiring a magnet; parses Fanar B40 versioned filenames (`001-a1b2c3d4e5f6.mp3`) with leading `/^(\d{1,3})(?=[._-])/` before falling back to `/(\d{1,3})/`; skips duplicate `addWebSeed()` calls when `torrent.urlList` already includes the URL. |
-| `components/audio-engine.tsx` | Computes `tracksCurrent` via `sameRelease(torrentInfo.magnetURI, reciter?.magnet || reciter?.infohash)`; resolves direct no-SW HTTP fallback via `resolveWebSeedBase(reciter?.webSeedUrl, location.origin)`. |
+| `utils/webseed.ts` | `resolveWebSeedBase()`, `webSeedFileUrl()`, `webSeedUrlForFile()`, `shouldAddWebSeed()` (default `8_000` ms; `2_500` ms for v2 adapters), plus `sanitizeWebSeedFetchInit()` and `installWebSeedFetchSanitizer()` for BEP 19 CORS preflight safety. |
+| `hooks/use-torrent.ts` | Opens sessions from `(infohash && torrentUrl)` without requiring a magnet; parses Fanar B40 versioned filenames (`001-a1b2c3d4e5f6.mp3`) with leading `/^(\d{1,3})(?=[._-])/` first; calls `adoptEmbeddedWebSeed()` at `ready`; skips duplicate `addWebSeed()` calls when `torrent.urlList` already includes the URL. |
+| `components/audio-engine.tsx` | Calls `installWebSeedFetchSanitizer()` before `loadWebTorrent()` loads `/webtorrent.min.js`; computes `tracksCurrent` via `sameRelease(torrentInfo.magnetURI, reciter?.magnet || reciter?.infohash)`; resolves direct no-SW HTTP fallback via `resolveWebSeedBase(reciter?.webSeedUrl, location.origin)`; fails over to `reciter.alternates` when both stream and direct HTTP fail for the primary copy. |
 | `App.tsx` | Keys `<AudioEngine>` on `reciter && !reciter.magnet && !reciter.torrentUrl ? 'http' : 'p2p'` so v2 reciters do not remount the engine on boot. |
-| `utils/webtorrent-client.ts` | Singleton WebTorrent client enforcing the P2P sharing toggle (`المشاركة مع المستمعين` → `uploadLimit: -1` when ON, `uploadLimit: 0` when OFF via `throttleUpload()`). Turning sharing OFF stops uploading to peers without affecting playback or downloads. |
+| `utils/webtorrent-client.ts` | Singleton WebTorrent client enforcing the P2P sharing toggle (`المشاركة مع المستمعين` → `uploadLimit: -1` / `0` via `throttleUpload()`), and `hasStreamingServer()` checking both `_server` and `navigator.serviceWorker.controller`. |
+| `src/sw.js` | Merged Workbox + WebTorrent Service Worker; excludes `/webtorrent/`, `/p2p-index/`, `/torrents/`, and `/media/` from `StaleWhileRevalidate`. |
 
 ---
 
@@ -143,10 +161,10 @@ export interface ReciterSourceAdapter {
 | Language handling | `Accept-Language: ar` (always pass `?page_size=1000` on track detail calls; default is 20) | `Accept-Language: ar` (v4 rejects `?language=ar` with `unknown_parameter`) |
 | Deterministic numeric ID | `1_000_000 + recitation.id * 100 + qualityIdx` | `2_000_000 + recitation.id` |
 | Slug fallback | `fanar-{id}-{latin}` or `fanar-{id}` / `fanar-{id}-{qualitySlug}` for Arabic-only names | `mp3q-{code-slug}` |
-| Quality support | `supportsQuality: true` — `listFanarQualities()` deduplicates API qualities; emits 1 row per recitation (preferred quality first, else default) | `supportsQuality: false` |
+| Quality support | `supportsQuality: true` — `listFanarQualities()` canonicalizes inconsistent upstream slugs via `fanarQualityKey()` (bitrate + effects class) and emits 1 row per recitation (preferred quality first, else default) | `supportsQuality: false` |
 | Torrent lookup order | Native `quality.torrent` → `/p2p-index/fanar.json` (`"${id}:${slug}"` or `"${id}"`) | Native `recitation.torrent` → `/p2p-index/mp3quran.json` (`recitation.code`) |
 | Max reciters cap | `MAX_RECITERS_PER_ADAPTER = 10` | `MAX_RECITERS_PER_ADAPTER = 10` |
-| Priority & dedupe | Priority `0` (wins over MP3Quran v4 on matching `infohash` or normalized `(name, riwaya)`) | Priority `1` |
+| Priority & dedupe | User-ordered via `tilawah:source-priority` (default `fanar`, `mp3quran`). Cross-provider dedupe matches `infohash` or normalized `(name, riwaya, style)`; `merge` mode keeps lower-priority copies in `reciter.alternates` for playback failover | User-ordered via `tilawah:source-priority` |
 | Fault isolation | `Promise.allSettled()` — one failing API never blocks the other | `Promise.allSettled()` |
 
 ### Add or remove a provider (2 steps each)
@@ -165,7 +183,9 @@ All new v2 settings are device-local in `localStorage` (`apps/web/src/utils/stor
 | Key | Helper | Event | Purpose |
 |---|---|---|---|
 | `tilawah:seed` | `utils/seed-preference.ts` | — | P2P upload sharing toggle (`on` / `off`). Calls `applySharing()` → `throttleUpload(-1 | 0)`. |
-| `tilawah:sources` | `utils/source-preferences.ts` | `tilawah:sources-changed` | JSON array of enabled provider IDs. Invariant: refuses to disable the last remaining enabled source. |
+| `tilawah:sources` | `utils/source-preferences.ts` | `tilawah:sources-changed` | JSON array of enabled provider IDs, ordered by `tilawah:source-priority`. Invariant: refuses to disable the last remaining enabled source. |
+| `tilawah:source-priority` | `utils/source-preferences.ts` | `tilawah:sources-changed` | JSON array of provider IDs highest priority first (`moveSource()`). Drives both duplicate resolution and `reciter.alternates` failover order. |
+| `tilawah:dedupe` | `utils/source-preferences.ts` | `tilawah:sources-changed` | 3-way policy: `merge` (default; keeps alternates for failover), `all` (shows every source copy), or `primary` (drops lower-priority copies). Legacy `on`/`off` map to `merge`/`all`. |
 | `tilawah:source-qualities` | `utils/source-preferences.ts` | `tilawah:sources-changed` | JSON map of preferred quality slug per provider (`null` resets to API default). |
 
 `use-reciters.ts` listens to `SOURCES_EVENT`, clears `pendingFull`, and immediately refetches when the user toggles a provider or changes a quality in `settings-page.tsx`. `App.tsx` dynamically fetches `listQualitiesForSource(id)` for every enabled provider with `supportsQuality: true` and renders quality chips only when the API returns options.

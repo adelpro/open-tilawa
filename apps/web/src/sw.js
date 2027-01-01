@@ -89,6 +89,7 @@ registerRoute(
     url.origin === self.location.origin &&
     request.destination !== 'document' &&
     !url.pathname.startsWith('/webtorrent/') &&
+    !url.pathname.startsWith('/p2p-index/') &&
     !url.pathname.startsWith('/torrents/') &&
     !url.pathname.startsWith('/media/') &&
     !url.pathname.startsWith('/data/quran/') &&
