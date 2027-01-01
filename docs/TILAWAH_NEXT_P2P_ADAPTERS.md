@@ -213,7 +213,8 @@ node scripts/build-webseed-torrent.mjs --source mp3quran --code ibrahim-akhdar/r
 | Public (build-time) | `VITE_RECITER_SOURCES` | `fanar,mp3quran` | Build env (`Dockerfile` / Cloudflare) |
 | Public (build-time) | `VITE_FANAR_API_URL` | `https://api.cms.itqan.dev` | Build env (or Worker proxy URL) |
 | Public (build-time) | `VITE_MP3QURAN_API_URL` | `https://api.mp3quran.net/v4` | Build env |
-| Public (build-time) | `VITE_TELEMETRY_URL` | *(unset / disabled)* | Optional build env |
+| Public (build-time) | `VITE_TELEMETRY_ENABLED` | `false` | Boolean (`"true"` to show `<TelemetryPrompt>` and enable telemetry) |
+| Public (build-time) | `VITE_TELEMETRY_URL` | *(unset / disabled)* | Optional POST endpoint when `VITE_TELEMETRY_ENABLED=true` |
 | Public (build-time) | `SITE_URL` | `https://next.tilawah.cc` | Build env (prerender canonicals + sitemap) |
 | Optional (build-time) | `VITE_TURN_USERNAME` / `VITE_TURN_PASSWORD` | *(unset / free STUN only)* | Set only if keeping self-hosted `turn.tilawah.cc` as an optional P2P booster (`src/constants/rtc-config.ts`) |
 | Secret (never `VITE_*`) | `FANAR_API_KEY` | *(optional)* | GitHub Actions Secrets + Cloudflare Worker secret only |

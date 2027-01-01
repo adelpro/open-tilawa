@@ -25,6 +25,9 @@ import {
   setSourceQuality,
   toggleSource,
 } from './utils/source-preferences';
+
+const TELEMETRY_ENABLED =
+  (import.meta as { env?: Record<string, string> }).env?.VITE_TELEMETRY_ENABLED === 'true';
 import { planDeepLink } from './utils/deep-link';
 import { useMediaQuery } from './hooks/use-media-query';
 import { useSheet } from './hooks/use-sheet';
@@ -280,7 +283,7 @@ export default function App() {
 
   const telemetry = useRef(
     createTelemetry({
-      enabled: () => consentEnabled(readConsent()),
+      enabled: () => TELEMETRY_ENABLED && consentEnabled(readConsent()),
       send: async (batch) => {
         const base = (import.meta as { env?: Record<string, string> }).env?.VITE_TELEMETRY_URL;
         if (!base) return;
@@ -586,7 +589,7 @@ export default function App() {
           onOpenAccount={openAccount}
         />
         <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
-        {shouldPrompt(consent, heardSound) && (
+        {TELEMETRY_ENABLED && shouldPrompt(consent, heardSound) && (
           <TelemetryPrompt
             onAccept={() => answerConsent('on')}
             onDecline={() => answerConsent('off')}
