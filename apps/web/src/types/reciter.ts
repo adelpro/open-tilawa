@@ -70,4 +70,9 @@ export type Reciter = {
   webSeedGraceMs?: number | null;
   trackers?: string[] | null;
   sourceRef?: string | null;
+  /**
+   * Copies of the same recitation from lower-priority providers, in priority order.
+   * The player falls over to the first one when this copy cannot be played.
+   */
+  alternates?: Reciter[];
 };

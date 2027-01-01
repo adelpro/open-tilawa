@@ -44,6 +44,8 @@ export const STORAGE_KEYS = {
   sourceQualities: `${NS}:source-qualities`,
   /** `on` | `off` — whether cross-provider duplicates collapse to Fanar (default `on`). */
   dedupe: `${NS}:dedupe`,
+  /** JSON array of provider IDs, highest priority first. */
+  sourcePriority: `${NS}:source-priority`,
 } as const;
 
 /**

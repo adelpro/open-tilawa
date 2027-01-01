@@ -7,7 +7,7 @@ import {
   parseEnabledSources,
   type ReciterSourceId,
 } from '@/services/sources';
-import { getDedupeEnabled, getEnabledSources, getSourceQualities } from '@/utils/source-preferences';
+import { getDedupePolicy, getEnabledSources, getSourceQualities } from '@/utils/source-preferences';
 import { SOURCES_EVENT } from '@/utils/storage-keys';
 
 const rawSources = (import.meta as { env?: Record<string, string> }).env?.VITE_RECITER_SOURCES;
@@ -25,9 +25,9 @@ let pendingKey = '';
 function currentConfig() {
   const sources = getEnabledSources(BUILD_SOURCES);
   const qualities = getSourceQualities();
-  const dedupe = getDedupeEnabled();
-  const key = JSON.stringify({ sources, qualities, dedupe });
-  return { sources, qualities, dedupe, key };
+  const mode = getDedupePolicy();
+  const key = JSON.stringify({ sources, qualities, mode });
+  return { sources, qualities, mode, key };
 }
 
 function readCache(): Reciter[] {
@@ -50,10 +50,10 @@ function writeCache(reciters: Reciter[]): void {
 }
 
 function ensureFetch(): Promise<Reciter[]> {
-  const { sources, qualities, dedupe, key } = currentConfig();
+  const { sources, qualities, mode, key } = currentConfig();
   if (!pendingFull || pendingKey !== key) {
     pendingKey = key;
-    pendingFull = fetchRecitersFromAdapters(sources, { qualities, dedupe }).then((list) => {
+    pendingFull = fetchRecitersFromAdapters(sources, { qualities, mode, priority: sources }).then((list) => {
       writeCache(list);
       return list;
     });

@@ -32,15 +32,17 @@ export function getEnabledSources(
   if (available.length === 0) return [];
   try {
     const raw = storage?.getItem(STORAGE_KEYS.sources);
-    if (!raw) return [...available];
+    if (!raw) return getSourcePriority(available, storage);
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [...available];
+    if (!Array.isArray(parsed)) return getSourcePriority(available, storage);
     const allowed = new Set<ReciterSourceId>(available);
     const filtered = parsed.filter(
       (id): id is ReciterSourceId => typeof id === 'string' && allowed.has(id as ReciterSourceId),
     );
     const unique = [...new Set(filtered)];
-    return unique.length > 0 ? unique : [...available];
+    if (unique.length === 0) return getSourcePriority(available, storage);
+    const order = getSourcePriority(available, storage);
+    return unique.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   } catch {
     return [...available];
   }
@@ -110,20 +112,74 @@ export function setSourceQuality(
   return next;
 }
 
-export function getDedupeEnabled(storage: Readable | null = local()): boolean {
+/** Provider IDs highest priority first. Unknown IDs are dropped, new ones appended. */
+export function getSourcePriority(
+  available: readonly ReciterSourceId[],
+  storage: Readable | null = local(),
+): ReciterSourceId[] {
   try {
-    return storage?.getItem(STORAGE_KEYS.dedupe) !== 'off';
+    const raw = storage?.getItem(STORAGE_KEYS.sourcePriority);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    const allowed = new Set<ReciterSourceId>(available);
+    const stored = Array.isArray(parsed)
+      ? [...new Set(parsed.filter((id): id is ReciterSourceId => allowed.has(id as ReciterSourceId)))]
+      : [];
+    return [...stored, ...available.filter((id) => !stored.includes(id))];
   } catch {
-    return true;
+    return [...available];
   }
 }
 
-export function setDedupeEnabled(enabled: boolean, storage: Writable | null = local()): boolean {
+/** Move a provider one step up (-1) or down (+1) in the priority list. */
+export function moveSource(
+  id: ReciterSourceId,
+  delta: -1 | 1,
+  available: readonly ReciterSourceId[],
+  storage: Writable | null = local(),
+): ReciterSourceId[] {
+  const order = getSourcePriority(available, storage);
+  const from = order.indexOf(id);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= order.length) return order;
+  [order[from], order[to]] = [order[to], order[from]];
   try {
-    storage?.setItem(STORAGE_KEYS.dedupe, enabled ? 'on' : 'off');
+    storage?.setItem(STORAGE_KEYS.sourcePriority, JSON.stringify(order));
   } catch {
     // Ignored when storage is unavailable.
   }
   notifyChange();
+  return order;
+}
+
+/** `merge` keeps alternates for failover, `all` shows every copy, `primary` drops losers. */
+export type DedupePolicy = 'merge' | 'all' | 'primary';
+
+export function getDedupePolicy(storage: Readable | null = local()): DedupePolicy {
+  try {
+    const raw = storage?.getItem(STORAGE_KEYS.dedupe);
+    if (raw === 'off' || raw === 'all') return 'all';
+    if (raw === 'primary') return 'primary';
+    return 'merge';
+  } catch {
+    return 'merge';
+  }
+}
+
+export function setDedupePolicy(policy: DedupePolicy, storage: Writable | null = local()): DedupePolicy {
+  try {
+    storage?.setItem(STORAGE_KEYS.dedupe, policy);
+  } catch {
+    // Ignored when storage is unavailable.
+  }
+  notifyChange();
+  return policy;
+}
+
+export function getDedupeEnabled(storage: Readable | null = local()): boolean {
+  return getDedupePolicy(storage) !== 'all';
+}
+
+export function setDedupeEnabled(enabled: boolean, storage: Writable | null = local()): boolean {
+  setDedupePolicy(enabled ? 'merge' : 'all', storage);
   return enabled;
 }

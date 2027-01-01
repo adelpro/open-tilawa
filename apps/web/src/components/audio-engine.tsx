@@ -97,6 +97,7 @@ export default function AudioEngine({
   const setWebtorrentReady = useSetAtom(webtorrentReadyAtom);
 
   const reciter = useAtomValue(selectedReciterAtom);
+  const setSelectedReciter = useSetAtom(selectedReciterAtom);
   const surahId = useAtomValue(currentSurahIdAtom);
   const { t, locale } = useLocale();
   const rate = useAtomValue(rateAtom);
@@ -775,6 +776,17 @@ export default function AudioEngine({
               setIsPlaying(false);
             });
           }
+          return;
+        }
+
+        // Both paths of this copy failed: hand the surah to the next provider
+        // that offers the same recitation, if the roster kept one.
+        const [next, ...rest] = reciter?.alternates ?? [];
+        if (reciter && next) {
+          restoredForRef.current = null;
+          retriedRef.current = null;
+          setDirectReason('none');
+          setSelectedReciter({ ...next, alternates: rest });
           return;
         }
 

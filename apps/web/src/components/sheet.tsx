@@ -892,6 +892,9 @@ export function ReciterSheet({
                     </span>
                     <span className="shrink-0 rounded-full bg-line px-2 py-1 text-[0.75rem] text-ink">
                       {riwayaLabel(reciter.riwaya)}
+                      {reciter.alternates?.length ? (
+                        <span className="tnum ms-1 text-muted">{`+${reciter.alternates.length}`}</span>
+                      ) : null}
                     </span>
                   </button>
                   <FavoriteButton reciterId={reciter.id} className="px-3" />

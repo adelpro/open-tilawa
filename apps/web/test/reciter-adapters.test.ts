@@ -348,3 +348,23 @@ test('fetchRecitersFromAdapters isolates a failing adapter and throws only when 
     /All enabled reciter adapters failed/,
   );
 });
+
+test('dedupeReciters merges lower-priority copies as alternates and honours priority and mode', () => {
+  const base = {
+    nameEn: 'T', magnet: '', riwaya: 'Hafs', complet: true, surahs: null, sizeBytes: null, slug: 't',
+  };
+  const f = { ...base, id: 1, source: 'fanar' as const, infohash: 'aa', name: 'بدر التركي' };
+  const m = { ...base, id: 2, source: 'mp3quran' as const, infohash: 'bb', name: 'بدر التركي' };
+
+  const merged = dedupeReciters([m, f]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].source, 'fanar');
+  assert.deepEqual(merged[0].alternates?.map((r) => r.source), ['mp3quran']);
+
+  const flipped = dedupeReciters([m, f], { priority: ['mp3quran', 'fanar'] });
+  assert.equal(flipped[0].source, 'mp3quran');
+  assert.deepEqual(flipped[0].alternates?.map((r) => r.source), ['fanar']);
+
+  const primary = dedupeReciters([m, f], { mode: 'primary' });
+  assert.equal(primary[0].alternates, undefined);
+});

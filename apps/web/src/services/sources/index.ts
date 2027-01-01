@@ -15,11 +15,6 @@ import {
 
 export const ALL_SOURCE_IDS: readonly ReciterSourceId[] = ['fanar', 'mp3quran'];
 
-const SOURCE_PRIORITY: Record<ReciterSourceId, number> = {
-  fanar: 0,
-  mp3quran: 1,
-};
-
 export const ADAPTER_REGISTRY: Record<ReciterSourceId, ReciterSourceAdapter> = {
   fanar: FanarAdapter,
   mp3quran: Mp3QuranV4Adapter,
@@ -38,34 +33,45 @@ function normalizeIdentityKey(name: string, riwaya: string, style?: string | nul
   return `${cleanName}|${riwaya.trim().toLowerCase()}|${cleanStyle}`;
 }
 
-/**
- * Deduplicate reciters **across providers**:
- * 1. Priority order puts Fanar API ahead of MP3Quran v4.
- * 2. Exact `infohash` match collapses duplicates globally.
- * 3. Normalized `(name, riwaya, style)` collapses cross-provider mirrors ONLY —
- *    distinct recordings from the same provider (different styles or tariqs) are kept.
- */
-export function dedupeReciters(reciters: Reciter[]): Reciter[] {
-  const ordered = [...reciters].sort((a, b) => {
-    const pa = a.source ? SOURCE_PRIORITY[a.source] : 99;
-    const pb = b.source ? SOURCE_PRIORITY[b.source] : 99;
-    return pa - pb;
-  });
+export type DedupeMode = 'merge' | 'all' | 'primary';
 
-  const seenHashes = new Set<string>();
-  const seenByKey = new Map<string, ReciterSourceId | 'unknown'>();
+/**
+ * Collapse the same recording offered by several providers.
+ *
+ * `priority` lists provider IDs best first (default: registry order). A later
+ * copy of the same infohash or `(name, riwaya, style)` from ANOTHER provider is
+ * attached to the winner's `alternates` in `merge` mode, or dropped in `primary`.
+ * Distinct recordings from one provider are always kept.
+ */
+export function dedupeReciters(
+  reciters: Reciter[],
+  options: { priority?: readonly ReciterSourceId[]; mode?: Exclude<DedupeMode, 'all'> } = {},
+): Reciter[] {
+  const priority = options.priority ?? ALL_SOURCE_IDS;
+  const mode = options.mode ?? 'merge';
+  const rank = (reciter: Reciter) => {
+    const index = reciter.source ? priority.indexOf(reciter.source) : -1;
+    return index < 0 ? 99 : index;
+  };
+  const ordered = [...reciters].sort((a, b) => rank(a) - rank(b));
+
+  const byHash = new Map<string, Reciter>();
+  const byKey = new Map<string, Reciter>();
   const out: Reciter[] = [];
 
   for (const reciter of ordered) {
     const hash = (reciter.infohash || '').trim().toLowerCase();
-    const source = reciter.source ?? 'unknown';
     const key = normalizeIdentityKey(reciter.name, reciter.riwaya, reciter.style);
-    if (hash && seenHashes.has(hash)) continue;
-    const existingSource = key ? seenByKey.get(key) : undefined;
-    if (existingSource && existingSource !== source) continue;
-    if (hash) seenHashes.add(hash);
-    if (key && !existingSource) seenByKey.set(key, source);
-    out.push(reciter);
+    const winner = (hash ? byHash.get(hash) : undefined) ?? byKey.get(key);
+    if (winner && winner.source !== reciter.source) {
+      if (mode === 'merge') winner.alternates = [...(winner.alternates ?? []), reciter];
+      continue;
+    }
+    if (winner && hash && byHash.get(hash) === winner) continue;
+    const entry = { ...reciter };
+    if (hash) byHash.set(hash, entry);
+    if (!byKey.has(key)) byKey.set(key, entry);
+    out.push(entry);
   }
 
   return sortByArabicName(out, (reciter) => reciter.name);
@@ -83,6 +89,10 @@ export async function fetchRecitersFromAdapters(
     qualities?: Partial<Record<ReciterSourceId, string | null>>;
     maxPerAdapter?: number;
     dedupe?: boolean;
+    /** Overrides `dedupe`: `all` keeps every copy. */
+    mode?: DedupeMode;
+    /** Provider IDs, best first. */
+    priority?: readonly ReciterSourceId[];
   },
 ): Promise<Reciter[]> {
   const registry = options?.adapters ?? ADAPTER_REGISTRY;
@@ -118,9 +128,10 @@ export async function fetchRecitersFromAdapters(
     throw new Error('All enabled reciter adapters failed');
   }
 
-  return options?.dedupe === false
+  const mode: DedupeMode = options?.mode ?? (options?.dedupe === false ? 'all' : 'merge');
+  return mode === 'all'
     ? sortByArabicName(collected, (reciter) => reciter.name)
-    : dedupeReciters(collected);
+    : dedupeReciters(collected, { priority: options?.priority ?? enabledSources, mode });
 }
 
 /** Fetch dynamic quality options for a provider if its adapter exposes `listQualities()`. */

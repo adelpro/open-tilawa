@@ -15,6 +15,7 @@ import { useLocale } from '@/hooks/use-locale';
 import type { Theme } from '@/hooks/use-theme';
 import type { QualityOption } from '@/services/sources';
 import type { ReciterSourceId } from '@/types';
+import type { DedupePolicy } from '@/utils/source-preferences';
 import type { Contrast } from '@/utils/contrast';
 import { LOCALES, type Locale } from '@/i18n/messages';
 import { cn } from '@/utils/cn';
@@ -76,8 +77,9 @@ export default function SettingsPage({
   sourceQualities,
   providerQualities,
   onSourceQuality,
-  dedupe,
-  onDedupe,
+  dedupePolicy,
+  onDedupePolicy,
+  onMoveSource,
   followAlong,
   onFollowAlong,
   followAlongAhkam,
@@ -112,8 +114,9 @@ export default function SettingsPage({
   sourceQualities: Partial<Record<ReciterSourceId, string>>;
   providerQualities: Partial<Record<ReciterSourceId, QualityOption[]>>;
   onSourceQuality: (id: ReciterSourceId, slug: string | null) => void;
-  dedupe: boolean;
-  onDedupe: (enabled: boolean) => void;
+  dedupePolicy: DedupePolicy;
+  onDedupePolicy: (policy: DedupePolicy) => void;
+  onMoveSource: (id: ReciterSourceId, delta: -1 | 1) => void;
   followAlong: boolean;
   onFollowAlong: (enabled: boolean) => void;
   followAlongAhkam: boolean;
@@ -379,23 +382,49 @@ export default function SettingsPage({
             title={t.settings.sources}
             hint={t.settings.sourcesHint}
           >
-            {availableSources.map((id) => {
-              const active = enabledSources.includes(id);
-              const locked = active && enabledSources.length <= 1;
-              const label = id === 'fanar' ? t.settings.sourceFanar : t.settings.sourceMp3Quran;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={locked}
-                  onClick={() => onToggleSource(id)}
-                  aria-pressed={active}
-                  className={cn(chip, active ? chipOn : chipOff, locked && 'cursor-not-allowed opacity-70')}
-                >
-                  {label}
-                </button>
-              );
-            })}
+            <ol className="flex w-full flex-col gap-2">
+              {availableSources.map((id, index) => {
+                const active = enabledSources.includes(id);
+                const locked = active && enabledSources.length <= 1;
+                const label = id === 'fanar' ? t.settings.sourceFanar : t.settings.sourceMp3Quran;
+                const last = index === availableSources.length - 1;
+                return (
+                  <li key={id} className="flex items-center gap-2">
+                    <span className="tnum w-6 shrink-0 text-center text-[0.875rem] text-muted" aria-label={t.settings.priorityN(index + 1)}>
+                      {index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => onToggleSource(id)}
+                      aria-pressed={active}
+                      title={locked ? t.settings.lastSource : undefined}
+                      className={cn(chip, 'flex-1', active ? chipOn : chipOff, locked && 'cursor-not-allowed opacity-70')}
+                    >
+                      {label}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      onClick={() => onMoveSource(id, -1)}
+                      aria-label={`${t.settings.moveUp}: ${label}`}
+                      className={cn(chip, chipOff, 'px-3', index === 0 && 'opacity-40')}
+                    >
+                      <Icon name="collapse" size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={last}
+                      onClick={() => onMoveSource(id, 1)}
+                      aria-label={`${t.settings.moveDown}: ${label}`}
+                      className={cn(chip, chipOff, 'px-3', last && 'opacity-40')}
+                    >
+                      <Icon name="expand" size={16} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </Group>
 
           {availableSources.length > 1 ? (
@@ -404,15 +433,19 @@ export default function SettingsPage({
               title={t.settings.dedupe}
               hint={t.settings.dedupeHint}
             >
-              {[true, false].map((value) => (
+              {(['merge', 'all', 'primary'] as const).map((value) => (
                 <button
-                  key={String(value)}
+                  key={value}
                   type="button"
-                  onClick={() => onDedupe(value)}
-                  aria-pressed={dedupe === value}
-                  className={cn(chip, dedupe === value ? chipOn : chipOff)}
+                  onClick={() => onDedupePolicy(value)}
+                  aria-pressed={dedupePolicy === value}
+                  className={cn(chip, dedupePolicy === value ? chipOn : chipOff)}
                 >
-                  {value ? t.settings.shareOn : t.settings.shareOff}
+                  {value === 'merge'
+                    ? t.settings.dedupeMerge
+                    : value === 'all'
+                      ? t.settings.dedupeAll
+                      : t.settings.dedupePrimary}
                 </button>
               ))}
             </Group>

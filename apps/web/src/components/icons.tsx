@@ -5,6 +5,7 @@ import {
   CaretDown,
   CaretLeft,
   CaretRight,
+  CaretUp,
   Check,
   CircleHalf,
   CornersIn,
@@ -78,6 +79,7 @@ export type IconName =
   | 'puzzle'
   | 'back'
   | 'forward'
+  | 'collapse'
   | 'expand'
   | 'play'
   | 'pause'
@@ -131,6 +133,7 @@ const GLYPHS: Record<Exclude<IconName, 'wifi-waiting' | 'order' | 'repeat-one'>,
   back: CaretLeft,
   forward: CaretRight,
   expand: CaretDown,
+  collapse: CaretUp,
   play: Play,
   pause: Pause,
   wifi: WifiHigh,

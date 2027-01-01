@@ -58,3 +58,17 @@ test('getDedupeEnabled defaults to true and persists toggling', () => {
   assert.equal(setDedupeEnabled(true, store), true);
   assert.equal(getDedupeEnabled(store), true);
 });
+
+test('source priority defaults to registry order, moves, and drives enabled order', async () => {
+  const { getSourcePriority, moveSource, getDedupePolicy, setDedupePolicy } = await import('@/utils/source-preferences');
+  const map = new Map<string, string>();
+  const store = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
+  const all = ['fanar', 'mp3quran'] as const;
+  assert.deepEqual(getSourcePriority(all, store), ['fanar', 'mp3quran']);
+  assert.deepEqual(moveSource('mp3quran', -1, all, store), ['mp3quran', 'fanar']);
+  assert.deepEqual(getEnabledSources(all, store), ['mp3quran', 'fanar']);
+  assert.deepEqual(moveSource('mp3quran', -1, all, store), ['mp3quran', 'fanar']);
+  assert.equal(getDedupePolicy(store), 'merge');
+  assert.equal(setDedupePolicy('primary', store), 'primary');
+  assert.equal(getDedupePolicy(store), 'primary');
+});

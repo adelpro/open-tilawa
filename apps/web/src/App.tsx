@@ -20,10 +20,13 @@ import { BUILD_SOURCES, useReciters } from './hooks/use-reciters';
 import { listQualitiesForSource, type QualityOption } from './services/sources';
 import type { ReciterSourceId } from './types';
 import {
-  getDedupeEnabled,
+  getDedupePolicy,
   getEnabledSources,
+  getSourcePriority,
+  moveSource,
   getSourceQualities,
-  setDedupeEnabled,
+  setDedupePolicy,
+  type DedupePolicy,
   setSourceQuality,
   toggleSource,
 } from './utils/source-preferences';
@@ -212,7 +215,8 @@ export default function App() {
   const [sourceQualities, setSourceQualitiesState] = useState<Partial<Record<ReciterSourceId, string>>>(() =>
     getSourceQualities(),
   );
-  const [dedupeReciters, setDedupeRecitersState] = useState<boolean>(() => getDedupeEnabled());
+  const [dedupePolicy, setDedupePolicyState] = useState<DedupePolicy>(() => getDedupePolicy());
+  const [sourceOrder, setSourceOrder] = useState<ReciterSourceId[]>(() => getSourcePriority(BUILD_SOURCES));
   const [providerQualities, setProviderQualities] = useState<Partial<Record<ReciterSourceId, QualityOption[]>>>({});
 
   useEffect(() => {
@@ -237,8 +241,13 @@ export default function App() {
     setSourceQualitiesState(setSourceQuality(id, slug));
   };
 
-  const handleDedupe = (enabled: boolean) => {
-    setDedupeRecitersState(setDedupeEnabled(enabled));
+  const handleDedupePolicy = (policy: DedupePolicy) => {
+    setDedupePolicyState(setDedupePolicy(policy));
+  };
+
+  const handleMoveSource = (id: ReciterSourceId, delta: -1 | 1) => {
+    setSourceOrder(moveSource(id, delta, BUILD_SOURCES));
+    setEnabledSources(getEnabledSources(BUILD_SOURCES));
   };
   const remoteSettings = useAtomValue(userSettingsAtom);
 
@@ -552,14 +561,15 @@ export default function App() {
             onSleep={sleep.start}
             shares={shares}
             onShares={chooseShares}
-            availableSources={BUILD_SOURCES}
+            availableSources={sourceOrder}
+            onMoveSource={handleMoveSource}
             enabledSources={enabledSources}
             onToggleSource={handleToggleSource}
             sourceQualities={sourceQualities}
             providerQualities={providerQualities}
             onSourceQuality={handleSourceQuality}
-            dedupe={dedupeReciters}
-            onDedupe={handleDedupe}
+            dedupePolicy={dedupePolicy}
+            onDedupePolicy={handleDedupePolicy}
             followAlong={followAlong}
             onFollowAlong={chooseFollowAlong}
             followAlongAhkam={followAlongAhkam}
