@@ -1,5 +1,5 @@
 {
-  "name": "tilawah-next",
+  "name": "open-tilawa",
   "main": "./worker/index.ts",
   "compatibility_date": "2027-01-01",
   "assets": {
