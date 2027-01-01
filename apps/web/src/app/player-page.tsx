@@ -505,7 +505,14 @@ export default function PlayerPage({
         />
       )}
 
-      <StreamSheet open={sheet === 'stream'} onClose={close} source={source} torrent={torrent} surahId={surahId} />
+      <StreamSheet
+        open={sheet === 'stream'}
+        onClose={close}
+        source={source}
+        torrent={torrent}
+        surahId={surahId}
+        webSeedUrl={reciter?.webSeedUrl}
+      />
 
       <SurahSheet
         open={sheet === 'surahs'}

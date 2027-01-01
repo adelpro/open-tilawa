@@ -38,6 +38,10 @@ export const STORAGE_KEYS = {
   volume: `${NS}:volume`,
   /** `linear` | `shuffle` | `repeat-one`. Device-local, like the volume. */
   playbackMode: `${NS}:playback-mode`,
+  /** JSON array of enabled provider IDs (e.g. `["fanar","mp3quran"]`). */
+  sources: `${NS}:sources`,
+  /** JSON map of preferred quality slug per provider (e.g. `{"fanar":"128kbps"}`). */
+  sourceQualities: `${NS}:source-qualities`,
 } as const;
 
 /**
@@ -45,6 +49,7 @@ export const STORAGE_KEYS = {
  * heard by App, which pushes the change up to the ring.
  */
 export const STORAGE_EVENT = `${NS}:settings`;
+export const SOURCES_EVENT = `${NS}:sources-changed`;
 
 export const LEGACY_STORAGE_PREFIX = `${LEGACY_NS}:`;
 

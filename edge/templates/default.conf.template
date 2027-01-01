@@ -48,6 +48,23 @@ server {
   }
 }
 
+# Tilawah v2 preview channel — Fanar API + MP3Quran v4 P2P adapters, zero local media.
+server {
+  listen 80;
+  server_name next.tilawah.cc;
+
+  add_header X-Robots-Tag "noindex, nofollow" always;
+
+  location / {
+    set $web_next_upstream http://web-next:80;
+    proxy_pass $web_next_upstream;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+
 # WebTorrent tracker — WebSocket + HTTP
 server {
   listen 80;

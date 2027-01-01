@@ -13,14 +13,31 @@ import {
   updateMagnetURI,
 } from "@/utils";
 import { openTorrentSession } from "@/utils/torrent-session";
-import { mediaBase, shouldAddWebSeed } from "@/utils/webseed";
+import { resolveWebSeedBase, shouldAddWebSeed } from "@/utils/webseed";
 
 const TORRENT_READY_TIMEOUT = 10_000;
+
+/**
+ * Parse a surah number from a torrent filename.
+ * Anchors to leading digits first so Fanar versioned names like
+ * `001-a1b2c3d4e5f6.mp3` never pick up digits from the random token.
+ */
+function parseSurahNumber(fileName: string): number {
+  const leading = fileName.match(/^(\d{1,3})(?=[._-])/);
+  if (leading) return Number(leading[1]);
+  const fallback = fileName.match(/(\d{1,3})/);
+  return fallback ? Number(fallback[1]) : 0;
+}
 
 export default function useTorrent() {
   const webtorrentReady = useAtomValue(webtorrentReadyAtom);
   const selectedReciterValue = useAtomValue(selectedReciterAtom);
   const magnetURI = selectedReciterValue?.magnet || undefined;
+  const infohash = selectedReciterValue?.infohash || undefined;
+  const torrentUrl = selectedReciterValue?.torrentUrl || undefined;
+  const webSeedUrl = selectedReciterValue?.webSeedUrl || undefined;
+  const webSeedGraceMs = selectedReciterValue?.webSeedGraceMs ?? undefined;
+  const reciterTrackers = selectedReciterValue?.trackers ?? undefined;
 
   const [torrentInfo, setTorrentInfo] = useState<TorrentInfo | undefined>();
   const [error, setError] = useState<string | undefined>();
@@ -36,8 +53,8 @@ export default function useTorrent() {
     setError(undefined);
 
     if (!webtorrentReady) return;
-    if (!magnetURI) {
-      setError('This reciter has no magnet. Publish it from the catalogue.');
+    if (!magnetURI && !(infohash && torrentUrl)) {
+      setError('This reciter has no torrent metadata. Publish it from the catalogue.');
       return;
     }
 
@@ -60,12 +77,18 @@ export default function useTorrent() {
         return;
       }
 
-      const parsedMagnet = parseMagnet(magnetURI);
-      if (!parsedMagnet || parsedMagnet.trackers.length === 0) {
+      const parsedMagnet = magnetURI ? parseMagnet(magnetURI) : null;
+      const resolvedInfoHash = (infohash || parsedMagnet?.infoHash || '').toLowerCase();
+      if (!resolvedInfoHash) {
+        setError("Invalid Magnet-URI provided.");
+        return;
+      }
+      if (!torrentUrl && (!parsedMagnet || parsedMagnet.trackers.length === 0)) {
         setError("Invalid Magnet-URI provided.");
         return;
       }
 
+      const announce = reciterTrackers?.length ? reciterTrackers : TRACKERS;
       const localClient = await getWebTorrentClient();
       if (cancelled) return;
 
@@ -78,12 +101,19 @@ export default function useTorrent() {
       // WebTorrent client is a singleton, so adding here per component is what
       // produced "Cannot add duplicate torrent": the add is keyed by infohash
       // instead, and `force` is the retry button rebuilding the same hash.
-      const session = await openTorrentSession(localClient, {
-        infoHash: parsedMagnet.infoHash,
-        magnet: updateMagnetURI(magnetURI),
-        announce: TRACKERS,
-        force: retryCount > 0,
-      });
+      let session;
+      try {
+        session = await openTorrentSession(localClient, {
+          infoHash: resolvedInfoHash,
+          magnet: magnetURI ? updateMagnetURI(magnetURI) : '',
+          torrentUrl,
+          announce,
+          force: retryCount > 0,
+        });
+      } catch (err: any) {
+        if (!cancelled) setError("Torrent error: " + (err?.message || err));
+        return;
+      }
       if (cancelled) return;
 
       torrent = session.torrent;
@@ -108,9 +138,8 @@ export default function useTorrent() {
         const files: TrackType[] = mp3Files()
           .map((file: TorrentFile) => {
             // Extract surah number from various naming patterns:
-            //   '001.mp3', 'ar_001_Name.mp3', 'ar_Name_001.mp3'
-            const surahMatch = file.name.match(/(\d{1,3})/);
-            const surahId = surahMatch ? Number(surahMatch[1]) : 0;
+            //   '001.mp3', '001-a1b2c3d4e5f6.mp3', 'ar_001_Name.mp3', 'ar_Name_001.mp3'
+            const surahId = parseSurahNumber(file.name);
             return { surahId, file };
           })
           .sort((a: TrackType, b: TrackType) => a.surahId - b.surahId);
@@ -147,11 +176,20 @@ export default function useTorrent() {
             idle,
             stalledMs: Date.now() - lastByteAt,
             alreadyAdded: webSeedAdded,
+            graceMs: webSeedGraceMs,
           })
         )
           return;
         try {
-          torrent.addWebSeed(mediaBase(window.location.origin));
+          const targetBase = resolveWebSeedBase(webSeedUrl, window.location.origin);
+          const existingSeeds: string[] = Array.isArray(torrent.urlList) ? torrent.urlList : [];
+          const normalizedTarget = targetBase.replace(/\/+$/, '');
+          const alreadyListed = existingSeeds.some(
+            (seed) => typeof seed === 'string' && seed.replace(/\/+$/, '') === normalizedTarget,
+          );
+          if (!alreadyListed) {
+            torrent.addWebSeed(targetBase);
+          }
           webSeedAdded = true;
           setTorrentInfo((prev) => (prev ? { ...prev, webSeed: 'active' } : prev));
         } catch (err) {
@@ -255,7 +293,7 @@ export default function useTorrent() {
       if (webSeedTimer) clearInterval(webSeedTimer);
       detach?.();
     };
-  }, [magnetURI, webtorrentReady, retryCount]);
+  }, [magnetURI, infohash, torrentUrl, webSeedUrl, webSeedGraceMs, reciterTrackers, webtorrentReady, retryCount]);
 
   return {
     torrentInfo,

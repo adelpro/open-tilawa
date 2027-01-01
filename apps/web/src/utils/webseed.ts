@@ -17,6 +17,8 @@ export type WebSeedDecision = {
   /** Time since the last verified byte arrived. */
   stalledMs: number;
   alreadyAdded: boolean;
+  /** Override grace period for external BEP 19 web seeds (default `WEBSEED_GRACE_MS`). */
+  graceMs?: number;
 };
 
 /**
@@ -32,17 +34,45 @@ export type WebSeedDecision = {
  * silent by design and must not pull our server into the swarm.
  */
 export function shouldAddWebSeed(input: WebSeedDecision): boolean {
+  const graceMs =
+    typeof input.graceMs === 'number' && Number.isFinite(input.graceMs) && input.graceMs >= 0
+      ? input.graceMs
+      : WEBSEED_GRACE_MS;
   return (
     input.ready &&
     !input.alreadyAdded &&
     !input.idle &&
-    input.stalledMs >= WEBSEED_GRACE_MS
+    input.stalledMs >= graceMs
   );
 }
 
 /** `addWebSeed` refuses a relative URL, so the base is always absolute. */
 export function mediaBase(origin: string): string {
   return `${origin.replace(/\/+$/, '')}/media/`;
+}
+
+/** Use the reciter's explicit BEP 19 web seed base when present, else same-origin `/media/`. */
+export function resolveWebSeedBase(webSeedUrl: string | null | undefined, origin: string): string {
+  const trimmed = webSeedUrl?.trim();
+  if (!trimmed) return mediaBase(origin);
+  return `${trimmed.replace(/\/+$/, '')}/`;
+}
+
+/** `<base>/<torrent folder>/<file>` for any BEP 19 web seed base URL. */
+export function webSeedFileUrl(baseUrl: string, folder: string, fileName: string): string {
+  const normalizedBase = `${baseUrl.replace(/\/+$/, '')}/`;
+  return `${normalizedBase}${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}`;
+}
+
+/** Resolve a torrent file against an arbitrary BEP 19 base URL, or `undefined` if incomplete. */
+export function webSeedUrlForFile(
+  baseUrl: string,
+  folder: string | undefined,
+  file: { name?: unknown } | null | undefined,
+): string | undefined {
+  const name = file?.name;
+  if (!baseUrl || !folder || typeof name !== 'string' || !name) return undefined;
+  return webSeedFileUrl(baseUrl, folder, name);
 }
 
 /**

@@ -1,5 +1,7 @@
 export type FollowAlongEdition = 'hafs' | 'warsh';
 
+export type ReciterSourceId = 'fanar' | 'mp3quran';
+
 export type FollowAlongInfo = {
   available: boolean;
   edition: FollowAlongEdition | null;
@@ -59,4 +61,10 @@ export type Reciter = {
   tariqCode?: string | null;
   mediaBackupBase?: string | null;
   followAlong?: FollowAlongInfo | null;
+  source?: ReciterSourceId | null;
+  torrentUrl?: string | null;
+  webSeedUrl?: string | null;
+  webSeedGraceMs?: number | null;
+  trackers?: string[] | null;
+  sourceRef?: string | null;
 };

@@ -30,7 +30,7 @@ import { completeEvent, errorEvent, playEvent, type TelemetryEvent } from '@/uti
 import { streamSourceFor } from '@/utils/stream-source';
 import { notifyCompanion } from '@/utils/companion';
 import type { DirectReason } from '@/utils/stream-source';
-import { choosePlaybackSource, mediaUrlForFile, shouldRetryDirect } from '@/utils/webseed';
+import { choosePlaybackSource, resolveWebSeedBase, shouldRetryDirect, webSeedUrlForFile } from '@/utils/webseed';
 import { sameRelease } from '@/utils/release';
 import { surahIdOf } from '@/utils/surah-id';
 
@@ -136,7 +136,9 @@ export default function AudioEngine({
    * swap there was no `/media` URL to retry. The infohash is the identity that
    * cannot lie about which release is live.
    */
-  const tracksCurrent = torrentInfo ? sameRelease(torrentInfo.magnetURI, reciter?.magnet) : false;
+  const tracksCurrent = torrentInfo
+    ? sameRelease(torrentInfo.magnetURI, reciter?.magnet || reciter?.infohash)
+    : false;
   const liveTrack = tracksCurrent
     ? torrentInfo?.files.find((file, index) => surahIdOf(file, index) === surahId)
     : undefined;
@@ -267,7 +269,11 @@ export default function AudioEngine({
 
     const file = liveTrack.file;
     const streamURL = getStreamURL(file);
-    const directURL = mediaUrlForFile(window.location.origin, torrentInfo?.name, file);
+    const directURL = webSeedUrlForFile(
+      resolveWebSeedBase(reciter?.webSeedUrl, window.location.origin),
+      torrentInfo?.name,
+      file,
+    );
     const chosen = choosePlaybackSource({
       streaming: torrentInfo?.streaming !== false,
       streamURL,
@@ -742,7 +748,11 @@ export default function AudioEngine({
         const code = audio.error?.code;
         const file = liveTrack.file;
         if (!file) return;
-        const direct = mediaUrlForFile(window.location.origin, torrentInfo?.name, file);
+        const direct = webSeedUrlForFile(
+          resolveWebSeedBase(reciter?.webSeedUrl, window.location.origin),
+          torrentInfo?.name,
+          file,
+        );
         const retryKey = `${surahId}:${file.name ?? ''}`;
 
         // The service-worker stream is the fast path, not the only one: when the

@@ -34,6 +34,7 @@ import { PEER_PORT_COMMAND, installCommand } from '../src/constants/seeder.ts';
 import { SEED_CLIENTS } from '../src/constants/seed-clients.ts';
 import { STORE_URLS } from '../src/constants/stores.ts';
 import { siteManifest } from '../src/utils/site-version.ts';
+import { createFanarAdapter, createMp3QuranV4Adapter, fetchRecitersFromAdapters, parseEnabledSources } from '../src/services/sources/index.ts';
 import { shellHeadTags } from './head.mjs';
 import { escapeHtml as escape } from './html.mjs';
 import { seedBody } from './seed-body.mjs';
@@ -43,7 +44,11 @@ import { staticNav } from './nav.mjs';
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(WEB, 'dist');
 const SITE = process.env.SITE_URL ?? 'https://tilawah.cc';
-const ADMIN_API = process.env.VITE_ADMIN_API_URL ?? 'https://console.tilawah.cc';
+const RAW_SOURCES = process.env.VITE_RECITER_SOURCES;
+const PARSED_SOURCES = parseEnabledSources(RAW_SOURCES);
+const ENABLED_SOURCES = PARSED_SOURCES.length > 0 ? PARSED_SOURCES : ['fanar', 'mp3quran'];
+const FANAR_API = process.env.VITE_FANAR_API_URL || 'https://api.cms.itqan.dev';
+const MP3QURAN_API = process.env.VITE_MP3QURAN_API_URL || 'https://api.mp3quran.net/v4';
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const shell = readFileSync(join(DIST, 'index.html'), 'utf-8');
@@ -327,24 +332,47 @@ addPage('/seed', (locale, copy) => {
   };
 });
 
-// The catalogue is the only source of releases. A build without it would publish hub
-// pages that link nowhere, so it stops here instead.
+// Read `/p2p-index/*.json` from disk during prerender while proxying remote API calls normally.
+const prerenderFetch = async (input, init) => {
+  const url = String(input);
+  if (url.startsWith('/p2p-index/')) {
+    try {
+      const data = readFileSync(join(WEB, 'public', url.slice(1)), 'utf-8');
+      return new Response(data, { status: 200, headers: { 'Content-Type': 'application/json' } });
+    } catch {
+      return new Response('not found', { status: 404 });
+    }
+  }
+  return fetch(input, init);
+};
+
+// Prerender reads the enabled v2 API adapters (Fanar API + MP3Quran v4), no dashboard required.
 let catalogue = [];
 try {
-  const response = await fetch(`${ADMIN_API}/api/public/reciters?page=1&range=200`, {
-    headers: { 'User-Agent': 'tilawa-prerender/1.0' },
-    signal: AbortSignal.timeout(15_000),
+  const reciters = await fetchRecitersFromAdapters(ENABLED_SOURCES, {
+    adapters: {
+      fanar: createFanarAdapter({ fetchImpl: prerenderFetch, apiBaseUrl: FANAR_API }),
+      mp3quran: createMp3QuranV4Adapter({ fetchImpl: prerenderFetch, apiBaseUrl: MP3QURAN_API }),
+    },
+    signal: AbortSignal.timeout(20_000),
   });
-  if (!response.ok) throw new Error(`catalogue answered ${response.status}`);
-  const body = await response.json();
-  catalogue = Array.isArray(body.reciters) ? body.reciters : [];
-  // The page must read the way the app reads: /reciters sorts names the same
-  // way the roster does, so the static HTML and the SPA agree row for row.
+  catalogue = reciters.map((r) => ({
+    id: r.id,
+    name: r.nameEn || r.name,
+    nameAr: r.name,
+    riwaya: r.riwaya,
+    infohash: r.infohash,
+    magnet: r.magnet,
+    fileCount: r.surahs ? r.surahs.length : r.complet ? 114 : 0,
+    sizeBytes: r.sizeBytes,
+    slug: r.slug,
+    surahs: r.surahs,
+  }));
   catalogue = sortByArabicName(
     catalogue,
     (release) => release.nameAr?.trim() || release.name,
   );
-  if (catalogue.length === 0) throw new Error('catalogue returned no releases');
+  if (catalogue.length === 0) throw new Error('adapters returned no releases');
 } catch (error) {
   console.error(`prerender: ${error instanceof Error ? error.message : error}`);
   console.error('prerender: refusing to write a site with no catalogue');

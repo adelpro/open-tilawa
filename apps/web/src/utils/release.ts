@@ -11,8 +11,15 @@ import { parseMagnet } from './magnet';
  * Hex and base32 spellings of the same hash do not compare equal here; every
  * catalogue this app reads uses hex.
  */
+function infoHashOf(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim().toLowerCase();
+  if (/^[0-9a-f]{40}$/.test(trimmed)) return trimmed;
+  return parseMagnet(value)?.infoHash;
+}
+
 export function sameRelease(a: string | null | undefined, b: string | null | undefined): boolean {
-  const left = parseMagnet(a)?.infoHash;
-  const right = parseMagnet(b)?.infoHash;
+  const left = infoHashOf(a);
+  const right = infoHashOf(b);
   return Boolean(left && right && left === right);
 }

@@ -27,9 +27,7 @@ export interface NormalizedSurahTimings {
 
 export const MIN_WORD_COVERAGE = 0.85;
 
-const ADMIN_API =
-  (import.meta as { env?: Record<string, string> }).env?.VITE_ADMIN_API_URL ||
-  'https://console.tilawah.cc';
+const TIMINGS_API = (import.meta as { env?: Record<string, string> }).env?.VITE_ADMIN_API_URL || '';
 
 const timingCache = new Map<string, Promise<NormalizedSurahTimings | null>>();
 
@@ -38,6 +36,7 @@ export async function loadSurahTimings(
   surah: number,
   options: { signal?: AbortSignal } = {},
 ): Promise<NormalizedSurahTimings | null> {
+  if (!TIMINGS_API) return null;
   if (!Number.isInteger(reciterId) || reciterId < 1) return null;
   if (!Number.isInteger(surah) || surah < 1 || surah > 114) return null;
 
@@ -45,7 +44,7 @@ export async function loadSurahTimings(
   const cached = timingCache.get(key);
   if (cached) return cached;
 
-  const task = fetch(`${ADMIN_API}/api/public/timings/${reciterId}/${surah}`, {
+  const task = fetch(`${TIMINGS_API}/api/public/timings/${reciterId}/${surah}`, {
     signal: options.signal,
     headers: { Accept: 'application/json' },
   })

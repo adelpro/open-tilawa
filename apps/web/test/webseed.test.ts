@@ -6,8 +6,11 @@ import {
   mediaBase,
   mediaFileUrl,
   mediaUrlForFile,
+  resolveWebSeedBase,
   shouldAddWebSeed,
   shouldRetryDirect,
+  webSeedFileUrl,
+  webSeedUrlForFile,
 } from '../src/utils/webseed.ts';
 
 test('the web seed waits for silence, not for an empty swarm', () => {
@@ -117,4 +120,29 @@ test('the direct file is the source when the streaming server is missing', () =>
     { url: directURL, direct: true },
   );
   assert.equal(choosePlaybackSource({ streaming: true }), null);
+});
+
+test('external BEP 19 web seed base and custom grace period work alongside legacy /media/', () => {
+  assert.equal(resolveWebSeedBase(undefined, 'https://tilawah.cc'), 'https://tilawah.cc/media/');
+  assert.equal(
+    resolveWebSeedBase('https://storage.cms.itqan.dev/media/uploads/assets/11/recitations', 'https://tilawah.cc'),
+    'https://storage.cms.itqan.dev/media/uploads/assets/11/recitations/',
+  );
+  assert.equal(
+    webSeedFileUrl('https://cdn.mp3quran.net/audio/ibrahim-akhdar', 'r1', '001.mp3'),
+    'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/001.mp3',
+  );
+  assert.equal(
+    webSeedUrlForFile('https://cdn.mp3quran.net/audio/ibrahim-akhdar/', 'r1', { name: '002.mp3' }),
+    'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/002.mp3',
+  );
+  assert.equal(webSeedUrlForFile('https://cdn.mp3quran.net/audio/ibrahim-akhdar/', undefined, { name: '002.mp3' }), undefined);
+  assert.equal(
+    shouldAddWebSeed({ ready: true, idle: false, stalledMs: 2_500, alreadyAdded: false, graceMs: 2_500 }),
+    true,
+  );
+  assert.equal(
+    shouldAddWebSeed({ ready: true, idle: false, stalledMs: 2_499, alreadyAdded: false, graceMs: 2_500 }),
+    false,
+  );
 });

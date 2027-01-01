@@ -13,6 +13,8 @@ import {
 } from '@/hooks/use-persistence';
 import { useLocale } from '@/hooks/use-locale';
 import type { Theme } from '@/hooks/use-theme';
+import type { QualityOption } from '@/services/sources';
+import type { ReciterSourceId } from '@/types';
 import type { Contrast } from '@/utils/contrast';
 import { LOCALES, type Locale } from '@/i18n/messages';
 import { cn } from '@/utils/cn';
@@ -68,6 +70,12 @@ export default function SettingsPage({
   onSleep,
   shares,
   onShares,
+  availableSources,
+  enabledSources,
+  onToggleSource,
+  sourceQualities,
+  providerQualities,
+  onSourceQuality,
   followAlong,
   onFollowAlong,
   followAlongAhkam,
@@ -96,6 +104,12 @@ export default function SettingsPage({
   onSleep: (minutes: number) => void;
   shares: boolean;
   onShares: (allowed: boolean) => void;
+  availableSources: readonly ReciterSourceId[];
+  enabledSources: readonly ReciterSourceId[];
+  onToggleSource: (id: ReciterSourceId) => void;
+  sourceQualities: Partial<Record<ReciterSourceId, string>>;
+  providerQualities: Partial<Record<ReciterSourceId, QualityOption[]>>;
+  onSourceQuality: (id: ReciterSourceId, slug: string | null) => void;
   followAlong: boolean;
   onFollowAlong: (enabled: boolean) => void;
   followAlongAhkam: boolean;
@@ -355,6 +369,73 @@ export default function SettingsPage({
               </div>
             ) : null}
           </Group>
+
+          <Group
+            icon={<Icon name="server" size={20} />}
+            title={t.settings.sources}
+            hint={t.settings.sourcesHint}
+          >
+            {availableSources.map((id) => {
+              const active = enabledSources.includes(id);
+              const locked = active && enabledSources.length <= 1;
+              const label = id === 'fanar' ? t.settings.sourceFanar : t.settings.sourceMp3Quran;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => onToggleSource(id)}
+                  aria-pressed={active}
+                  className={cn(chip, active ? chipOn : chipOff, locked && 'cursor-not-allowed opacity-70')}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </Group>
+
+          {enabledSources.some((id) => (providerQualities[id]?.length ?? 0) > 0) ? (
+            <Group
+              icon={<Icon name="activity" size={20} />}
+              title={t.settings.quality}
+              hint={t.settings.qualityHint}
+            >
+              <div className="flex w-full flex-col gap-4">
+                {enabledSources.map((id) => {
+                  const options = providerQualities[id] ?? [];
+                  if (options.length === 0) return null;
+                  const selected = sourceQualities[id] ?? '';
+                  const label = id === 'fanar' ? t.settings.sourceFanar : t.settings.sourceMp3Quran;
+                  return (
+                    <div key={id}>
+                      <p className="text-[0.875rem] font-semibold text-ink">{label}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSourceQuality(id, null)}
+                          aria-pressed={!selected}
+                          className={cn(chip, !selected ? chipOn : chipOff)}
+                        >
+                          {t.settings.qualityDefault}
+                        </button>
+                        {options.map((opt) => (
+                          <button
+                            key={opt.slug}
+                            type="button"
+                            onClick={() => onSourceQuality(id, opt.slug)}
+                            aria-pressed={selected === opt.slug}
+                            className={cn(chip, selected === opt.slug ? chipOn : chipOff)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Group>
+          ) : null}
 
           <Group
             icon={<Icon name="upload" size={20} />}

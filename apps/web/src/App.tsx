@@ -16,7 +16,15 @@ import NavSheet from './components/nav-sheet';
 import TopBar from './components/top-bar';
 import AccountSheet from './components/account/account-sheet';
 import { useRoute } from './hooks/use-route';
-import { useReciters } from './hooks/use-reciters';
+import { BUILD_SOURCES, useReciters } from './hooks/use-reciters';
+import { listQualitiesForSource, type QualityOption } from './services/sources';
+import type { ReciterSourceId } from './types';
+import {
+  getEnabledSources,
+  getSourceQualities,
+  setSourceQuality,
+  toggleSource,
+} from './utils/source-preferences';
 import { planDeepLink } from './utils/deep-link';
 import { useMediaQuery } from './hooks/use-media-query';
 import { useSheet } from './hooks/use-sheet';
@@ -193,6 +201,35 @@ export default function App() {
   const [wordLeadMs, setWordLeadMs] = useAtom(wordLeadMsAtom);
   const [accountOpen, setAccountOpen] = useAtom(accountSheetOpenAtom);
   const [shares, setShares] = useState(() => sharesPieces());
+  const [enabledSources, setEnabledSources] = useState<ReciterSourceId[]>(() =>
+    getEnabledSources(BUILD_SOURCES),
+  );
+  const [sourceQualities, setSourceQualitiesState] = useState<Partial<Record<ReciterSourceId, string>>>(() =>
+    getSourceQualities(),
+  );
+  const [providerQualities, setProviderQualities] = useState<Partial<Record<ReciterSourceId, QualityOption[]>>>({});
+
+  useEffect(() => {
+    let live = true;
+    for (const id of enabledSources) {
+      if (providerQualities[id]) continue;
+      void listQualitiesForSource(id).then((options) => {
+        if (!live || options.length === 0) return;
+        setProviderQualities((prev) => ({ ...prev, [id]: options }));
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [enabledSources, providerQualities]);
+
+  const handleToggleSource = (id: ReciterSourceId) => {
+    setEnabledSources(toggleSource(id, BUILD_SOURCES));
+  };
+
+  const handleSourceQuality = (id: ReciterSourceId, slug: string | null) => {
+    setSourceQualitiesState(setSourceQuality(id, slug));
+  };
   const remoteSettings = useAtomValue(userSettingsAtom);
 
   // One mount, one set of relay subscriptions and one device heartbeat. This
@@ -245,10 +282,9 @@ export default function App() {
     createTelemetry({
       enabled: () => consentEnabled(readConsent()),
       send: async (batch) => {
-        const base =
-          (import.meta as { env?: Record<string, string> }).env?.VITE_ADMIN_API_URL ||
-          'https://console.tilawah.cc';
-        await fetch(`${base}/api/public/telemetry`, {
+        const base = (import.meta as { env?: Record<string, string> }).env?.VITE_TELEMETRY_URL;
+        if (!base) return;
+        await fetch(base, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(batch),
@@ -506,6 +542,12 @@ export default function App() {
             onSleep={sleep.start}
             shares={shares}
             onShares={chooseShares}
+            availableSources={BUILD_SOURCES}
+            enabledSources={enabledSources}
+            onToggleSource={handleToggleSource}
+            sourceQualities={sourceQualities}
+            providerQualities={providerQualities}
+            onSourceQuality={handleSourceQuality}
             followAlong={followAlong}
             onFollowAlong={chooseFollowAlong}
             followAlongAhkam={followAlongAhkam}
@@ -569,7 +611,7 @@ export default function App() {
           }
           telemetry.current.record(event);
         }}
-        key={reciter && !reciter.magnet ? 'http' : 'p2p'}
+        key={reciter && !reciter.magnet && !reciter.torrentUrl ? 'http' : 'p2p'}
       />
     </ErrorBoundary>
   );

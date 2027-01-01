@@ -66,6 +66,20 @@ services:
       - seed_downloads:/usr/share/nginx/html/media:ro
     networks: [open-tilawa]
 
+  # Tilawah v2 preview (`next.tilawah.cc`): Fanar API + MP3Quran v4 adapters,
+  # zero local `/media` or `/torrents` volumes, no dashboard dependency, no TURN.
+  web-next:
+    profiles: ["preview"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_RECITER_SOURCES: fanar,mp3quran
+        SITE_URL: https://next.tilawah.cc
+    container_name: open-tilawa-web-next
+    restart: unless-stopped
+    networks: [open-tilawa]
+
   tracker:
     build:
       context: .

@@ -31,4 +31,10 @@ describe('sameRelease', () => {
     assert.equal(sameRelease('https://tilawah.cc/', magnet(SABER)), false);
     assert.equal(sameRelease(magnet('not-a-hash'), magnet(SABER)), false);
   });
+
+  it('matches a magnet against a bare 40-char hex infohash (v2 adapter reciters)', () => {
+    assert.equal(sameRelease(magnet(SABER), SABER), true);
+    assert.equal(sameRelease(magnet(SABER), SABER.toUpperCase()), true);
+    assert.equal(sameRelease(magnet(SABER), YASSINE), false);
+  });
 });

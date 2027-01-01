@@ -23,6 +23,8 @@ export interface OpenOptions {
   infoHash: string;
   /** Already normalised by `updateMagnetURI` — trackers merged, encoding fixed. */
   magnet: string;
+  /** Explicit `.torrent` URL from an adapter (e.g. Fanar R2 or `/p2p-index/`). */
+  torrentUrl?: string;
   announce?: string[];
   /** The retry button: rebuild even when the same torrent is live. */
   force?: boolean;
@@ -61,16 +63,19 @@ function destroyTorrent(torrent: Torrent): Promise<void> {
 /** The `.torrent` file first: it carries metadata, so no peers are needed. */
 async function addTorrent(client: Instance, options: OpenOptions): Promise<Torrent> {
   const addOptions = { announce: options.announce, deselect: true };
+  const torrentUrl = options.torrentUrl || `/torrents/${options.infoHash}.torrent?v=${APP_VERSION}`;
   try {
-    // Versioned: a corrected .torrent must not be masked by a cached copy.
-    const response = await fetch(`/torrents/${options.infoHash}.torrent?v=${APP_VERSION}`);
+    // Versioned for local copies: a corrected .torrent must not be masked by a cached copy.
+    const response = await fetch(torrentUrl);
     if (response.ok) {
       const blob = await response.blob();
       return client.add(blob as never, addOptions as never) as unknown as Torrent;
     }
   } catch {
-    // No .torrent beside the app (or no fetch): the magnet does the same job
-    // once a peer answers.
+    // No .torrent reachable: fall through to magnet if one was supplied.
+  }
+  if (!options.magnet) {
+    throw new Error(`Could not fetch torrent metadata from ${torrentUrl}`);
   }
   return client.add(options.magnet, addOptions as never) as unknown as Torrent;
 }

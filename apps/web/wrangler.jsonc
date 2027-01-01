@@ -1,0 +1,14 @@
+{
+  "name": "tilawah-next",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2027-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "FANAR_API_ORIGIN": "https://api.cms.itqan.dev"
+  }
+}
