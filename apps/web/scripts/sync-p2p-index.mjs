@@ -38,17 +38,37 @@ function parseArgs(argv) {
   return args;
 }
 
-async function hashFilesStreaming(files, pieceLength = DEFAULT_PIECE_LENGTH) {
+const TRACK_TIMEOUT_MS = 45_000;
+const TRACK_RETRIES = 2;
+
+async function fetchWithRetry(url, label) {
+  let lastErr;
+  for (let attempt = 1; attempt <= TRACK_RETRIES + 1; attempt += 1) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(TRACK_TIMEOUT_MS) });
+      if (!response.ok || !response.body) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response;
+    } catch (err) {
+      lastErr = err;
+      if (attempt <= TRACK_RETRIES) {
+        console.warn(`  [${label}] retry ${attempt}/${TRACK_RETRIES} for ${url}: ${err.message}`);
+        await new Promise((r) => setTimeout(r, 2_000 * attempt));
+      }
+    }
+  }
+  throw new Error(`failed to stream ${url}: ${lastErr?.message || lastErr}`);
+}
+
+async function hashFilesStreaming(files, label, pieceLength = DEFAULT_PIECE_LENGTH) {
   const hashes = [];
   let pending = Buffer.alloc(0);
   const measured = [];
 
   for (let i = 0; i < files.length; i += 1) {
     const file = files[i];
-    const response = await fetch(file.url);
-    if (!response.ok || !response.body) {
-      throw new Error(`failed to stream ${file.url}: HTTP ${response.status}`);
-    }
+    const response = await fetchWithRetry(file.url, label);
     let fileBytes = 0;
     const reader = response.body.getReader();
     while (true) {
@@ -64,6 +84,9 @@ async function hashFilesStreaming(files, pieceLength = DEFAULT_PIECE_LENGTH) {
       }
     }
     measured.push({ surah: file.surah, name: file.name, length: fileBytes });
+    if ((i + 1) % 20 === 0 || i === files.length - 1) {
+      console.log(`  [${label}] ${i + 1}/${files.length} tracks`);
+    }
   }
 
   if (pending.length > 0) {
@@ -130,29 +153,39 @@ async function main() {
       }
 
       console.log(`[${id}] hashing ${target.key} (${target.files.length} files) from ${target.webSeedUrl}${target.folder}/`);
-      const { files, pieces } = await hashFilesStreaming(target.files, DEFAULT_PIECE_LENGTH);
-      const built = buildTorrentBuffer({
-        name: target.folder,
-        files,
-        pieces,
-        pieceLength: DEFAULT_PIECE_LENGTH,
-        webSeedUrl: target.webSeedUrl,
-        trackers: DEFAULT_TRACKERS,
-        comment: `open-tilawa BEP 19 (${id}:${target.key})`,
-      });
+      try {
+        const { files, pieces } = await hashFilesStreaming(target.files, `${id}:${target.key}`, DEFAULT_PIECE_LENGTH);
+        const built = buildTorrentBuffer({
+          name: target.folder,
+          files,
+          pieces,
+          pieceLength: DEFAULT_PIECE_LENGTH,
+          webSeedUrl: target.webSeedUrl,
+          trackers: DEFAULT_TRACKERS,
+          comment: `open-tilawa BEP 19 (${id}:${target.key})`,
+        });
 
-      fs.writeFileSync(path.join(torrentsDir, `${built.infoHash}.torrent`), built.buffer);
-      nextMap[target.key] = {
-        infoHash: built.infoHash,
-        torrentUrl: `/p2p-index/torrents/${built.infoHash}.torrent`,
-        webSeedUrl: built.webSeedUrl,
-        trackers: DEFAULT_TRACKERS,
-        surahs: files.map((f) => f.surah),
-        sizeBytes: built.totalBytes,
-        ...(target.version ? { version: target.version } : {}),
-      };
-      referencedTorrents.add(`${built.infoHash}.torrent`);
-      added += 1;
+        fs.writeFileSync(path.join(torrentsDir, `${built.infoHash}.torrent`), built.buffer);
+        nextMap[target.key] = {
+          infoHash: built.infoHash,
+          torrentUrl: `/p2p-index/torrents/${built.infoHash}.torrent`,
+          webSeedUrl: built.webSeedUrl,
+          trackers: DEFAULT_TRACKERS,
+          surahs: files.map((f) => f.surah),
+          sizeBytes: built.totalBytes,
+          ...(target.version ? { version: target.version } : {}),
+        };
+        referencedTorrents.add(`${built.infoHash}.torrent`);
+        // Checkpoint after each reciter so a later timeout never loses finished hashes.
+        fs.writeFileSync(indexPath, `${JSON.stringify({ ...existing, ...nextMap }, null, 2)}\n`);
+        added += 1;
+      } catch (err) {
+        console.warn(`[${id}] FAILED ${target.key}: ${err.message} (keeping prior if any)`);
+        if (prior && torrentExists) {
+          nextMap[target.key] = prior;
+          referencedTorrents.add(`${prior.infoHash}.torrent`);
+        }
+      }
     }
 
     const pruned = Object.keys(existing).filter((k) => !(k in nextMap)).length;

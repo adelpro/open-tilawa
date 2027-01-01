@@ -7,6 +7,7 @@ import { Mp3QuranV4Adapter } from './mp3quran';
 import {
   MAX_RECITERS_PER_ADAPTER,
   parseEnabledSources,
+  stripArabic,
   type QualityOption,
   type ReciterSourceAdapter,
   type ReciterSourceId,
@@ -28,25 +29,21 @@ export function getAdapter(id: ReciterSourceId): ReciterSourceAdapter {
   return ADAPTER_REGISTRY[id];
 }
 
-function normalizeIdentityKey(name: string, riwaya: string): string {
-  const cleanName = name
-    .normalize('NFKD')
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/\s+/g, ' ')
-    .trim()
+function normalizeIdentityKey(name: string, riwaya: string, style?: string | null): string {
+  const cleanName = stripArabic(name)
     .replace(/^(?:الشيخ|القارئ|القاري)\s+/, '')
+    .replace(/عبد\s+/g, 'عبد')
     .toLowerCase();
-  return `${cleanName}|${riwaya.trim().toLowerCase()}`;
+  const cleanStyle = !style || style === 'unknown' ? 'murattal' : style.trim().toLowerCase();
+  return `${cleanName}|${riwaya.trim().toLowerCase()}|${cleanStyle}`;
 }
 
 /**
- * Deduplicate reciters across sources:
+ * Deduplicate reciters **across providers**:
  * 1. Priority order puts Fanar API ahead of MP3Quran v4.
- * 2. Exact `infohash` match collapses duplicates first.
- * 3. Normalized `(name, riwaya)` match collapses cross-source mirrors.
+ * 2. Exact `infohash` match collapses duplicates globally.
+ * 3. Normalized `(name, riwaya, style)` collapses cross-provider mirrors ONLY —
+ *    distinct recordings from the same provider (different styles or tariqs) are kept.
  */
 export function dedupeReciters(reciters: Reciter[]): Reciter[] {
   const ordered = [...reciters].sort((a, b) => {
@@ -56,16 +53,18 @@ export function dedupeReciters(reciters: Reciter[]): Reciter[] {
   });
 
   const seenHashes = new Set<string>();
-  const seenKeys = new Set<string>();
+  const seenByKey = new Map<string, ReciterSourceId | 'unknown'>();
   const out: Reciter[] = [];
 
   for (const reciter of ordered) {
     const hash = (reciter.infohash || '').trim().toLowerCase();
-    const key = normalizeIdentityKey(reciter.name, reciter.riwaya);
+    const source = reciter.source ?? 'unknown';
+    const key = normalizeIdentityKey(reciter.name, reciter.riwaya, reciter.style);
     if (hash && seenHashes.has(hash)) continue;
-    if (key && seenKeys.has(key)) continue;
+    const existingSource = key ? seenByKey.get(key) : undefined;
+    if (existingSource && existingSource !== source) continue;
     if (hash) seenHashes.add(hash);
-    if (key) seenKeys.add(key);
+    if (key && !existingSource) seenByKey.set(key, source);
     out.push(reciter);
   }
 
@@ -152,7 +151,7 @@ export async function loadSurahTimingsFromAdapter(
 
 export { createFanarAdapter, FanarAdapter, listFanarQualities } from './fanar';
 export { createMp3QuranV4Adapter, mp3QuranWebSeedBase, Mp3QuranV4Adapter } from './mp3quran';
-export { MAX_RECITERS_PER_ADAPTER, parseEnabledSources } from './types';
+export { MAX_RECITERS_PER_ADAPTER, normalizeRiwaya, normalizeStyle, normalizeTariq, parseEnabledSources, stripArabic } from './types';
 export type {
   AdapterOptions,
   ListRecitersOptions,

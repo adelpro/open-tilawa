@@ -8,6 +8,9 @@ import {
   fetchRecitersFromAdapters,
   listFanarQualities,
   mp3QuranWebSeedBase,
+  normalizeRiwaya,
+  normalizeStyle,
+  normalizeTariq,
   parseEnabledSources,
 } from '../src/services/sources/index.ts';
 import type { Reciter } from '../src/types/reciter.ts';
@@ -254,6 +257,51 @@ test('dedupeReciters folds Arabic orthographic variants and honorifics, and resp
     },
   });
   assert.equal(both.length, 2);
+});
+
+test('normalizers unify riwaya, style, and tariq across Fanar and MP3Quran v4, and dedupe is cross-provider only', () => {
+  // Diacritic-stripped riwayah matching
+  assert.equal(normalizeRiwaya('حَفْص عَن عَاصِم'), 'Hafs');
+  assert.equal(normalizeRiwaya('ورش عن نافع'), 'Warsh');
+  assert.equal(normalizeRiwaya('قالون عن نافع'), 'Qalon');
+
+  // Style normalization (structured MP3Quran + Arabic Fanar title)
+  assert.equal(normalizeStyle('mujawwad'), 'mujawwad');
+  assert.equal(normalizeStyle('muallim'), 'muallim');
+  assert.equal(normalizeStyle('المصحف المرتل برواية حفص'), 'murattal');
+  assert.equal(normalizeStyle('بدر التركي'), 'unknown');
+
+  // Tariq/wajh extraction
+  assert.equal(normalizeTariq('المصحف المرتل برواية قالون عن نافع بالتوسط مع صلة ميم الجمع'), 'tawassut-silah');
+  assert.equal(normalizeTariq('shatibiyyah'), 'shatibiyyah');
+  assert.equal(normalizeTariq(null), null);
+
+  const base: Omit<Reciter, 'id' | 'source' | 'infohash' | 'name' | 'style'> = {
+    nameEn: 'Test',
+    magnet: '',
+    riwaya: 'Hafs',
+    complet: true,
+    surahs: null,
+    sizeBytes: null,
+    slug: 'test',
+  };
+
+  // Same-provider distinct styles stay; cross-provider matching (عبد الله == عبدالله, murattal) collapses to Fanar.
+  const out = dedupeReciters([
+    { ...base, id: 1_000_001, source: 'fanar', infohash: 'aaaa', name: 'عبد الله البعيجان', style: 'murattal' },
+    { ...base, id: 2_000_001, source: 'mp3quran', infohash: 'bbbb', name: 'عبدالله البعيجان', style: 'murattal' },
+    { ...base, id: 2_000_002, source: 'mp3quran', infohash: 'cccc', name: 'محمد صديق المنشاوي', style: 'murattal' },
+    { ...base, id: 2_000_003, source: 'mp3quran', infohash: 'dddd', name: 'محمد صديق المنشاوي', style: 'mujawwad' },
+    { ...base, id: 1_000_002, source: 'fanar', infohash: 'eeee', name: 'محمد صديق المنشاوي', style: 'unknown' },
+  ]);
+
+  assert.equal(out.length, 3);
+  assert.equal(out.filter((r) => r.name.includes('البعيجان')).length, 1);
+  assert.equal(out.find((r) => r.name.includes('البعيجان'))?.source, 'fanar');
+  const minshawi = out.filter((r) => r.name === 'محمد صديق المنشاوي');
+  assert.equal(minshawi.length, 2);
+  assert.ok(minshawi.some((r) => r.source === 'fanar'));
+  assert.ok(minshawi.some((r) => r.source === 'mp3quran' && r.style === 'mujawwad'));
 });
 
 test('fetchRecitersFromAdapters isolates a failing adapter and throws only when all fail', async () => {

@@ -1,7 +1,7 @@
 import type { NormalizedSurahTimings } from '@/services/follow-along';
-import type { Reciter, ReciterSourceId } from '@/types';
+import type { RecitationStyle, Reciter, ReciterSourceId } from '@/types';
 
-export type { ReciterSourceId };
+export type { RecitationStyle, ReciterSourceId };
 
 /** Hard default cap per provider adapter during v2 alpha. */
 export const MAX_RECITERS_PER_ADAPTER = 10;
@@ -87,14 +87,57 @@ export function parseEnabledSources(raw: string | undefined | null): ReciterSour
   return out;
 }
 
+/** Strip Arabic diacritics/tatweel and fold common orthographic variants for matching. */
+export function stripArabic(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .normalize('NFKD')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Normalize riwayah labels from Fanar API and MP3Quran v4 into the app's canonical keys. */
 export function normalizeRiwaya(raw: string | null | undefined): string {
-  const value = (raw ?? '').trim().toLowerCase();
-  if (!value) return 'unknown';
-  if (value.includes('hafs') || value.includes('حفص')) return 'Hafs';
-  if (value.includes('warsh') || value.includes('ورش')) return 'Warsh';
-  if (value.includes('qalon') || value.includes('qalun') || value.includes('قالون')) return 'Qalon';
-  return raw!.trim();
+  const folded = stripArabic(raw).toLowerCase();
+  if (!folded) return 'unknown';
+  if (folded.includes('hafs') || folded.includes('حفص')) return 'Hafs';
+  if (folded.includes('warsh') || folded.includes('ورش')) return 'Warsh';
+  if (folded.includes('qalon') || folded.includes('qalun') || folded.includes('قالون')) return 'Qalon';
+  return stripArabic(raw);
+}
+
+/** Normalize recitation style across MP3Quran v4 structured `style` and Fanar Arabic titles. */
+export function normalizeStyle(raw: string | null | undefined): RecitationStyle {
+  const folded = stripArabic(raw).toLowerCase();
+  if (!folded) return 'unknown';
+  if (folded.includes('muallim') || folded.includes('معلم')) return 'muallim';
+  if (folded.includes('mujawwad') || folded.includes('مجود')) return 'mujawwad';
+  if (folded.includes('archival') || folded.includes('نادره') || folded.includes('تراثي')) return 'archival';
+  if (folded.includes('murattal') || folded.includes('مرتل')) return 'murattal';
+  return 'unknown';
+}
+
+/** Extract canonical tariq/wajh tokens from MP3Quran structured fields or Fanar titles. */
+export function normalizeTariq(raw: string | null | undefined): string | null {
+  const folded = stripArabic(raw).toLowerCase();
+  if (!folded) return null;
+
+  const tokens: string[] = [];
+  if (folded.includes('shatib') || folded.includes('شاطبي')) tokens.push('shatibiyyah');
+  if (folded.includes('tayyib') || folded.includes('طيبه')) tokens.push('tayyibah');
+  if (folded.includes('qasr') || folded.includes('قصر')) tokens.push('qasr');
+  if (folded.includes('tawassut') || folded.includes('توسط')) tokens.push('tawassut');
+  if (folded.includes('silah') || folded.includes('صله')) tokens.push('silah');
+  if (folded.includes('sukun') || folded.includes('سكون')) tokens.push('sukun');
+  if (folded.includes('بجمع') || /\bjam\b/.test(folded)) tokens.push('jam');
+
+  if (tokens.length > 0) return tokens.join('-');
+  // Preserve short structured ASCII codes (e.g. from MP3Quran `tariq` / `wajh`).
+  if (/^[a-z0-9_-]+$/.test(folded)) return folded;
+  return null;
 }
 
 /** Fetch an optional static P2P index JSON; returns `{}` when absent or unreachable. */

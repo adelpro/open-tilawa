@@ -5,6 +5,8 @@ import {
   MAX_RECITERS_PER_ADAPTER,
   normalizeBaseUrl,
   normalizeRiwaya,
+  normalizeStyle,
+  normalizeTariq,
   slugifyReciter,
   type AdapterOptions,
   type ListRecitersOptions,
@@ -37,6 +39,9 @@ export type Mp3QuranRecitation = {
   reciter?: { id?: number; name?: string; name_latin?: string; code?: string } | null;
   riwayahs?: Mp3QuranRiwayah[];
   coverage?: { complete?: boolean; surahs?: number[] } | null;
+  style?: string | null;
+  tariq?: string | null;
+  wajh?: string | null;
   has_ayah_timings?: boolean;
   torrent?: Mp3QuranTorrentPayload | null;
 };
@@ -151,6 +156,8 @@ export async function listMp3QuranReciters(
       magnet: resolved.magnet,
       infohash: resolved.infoHash,
       riwaya,
+      style: normalizeStyle(recitation.style),
+      tariqCode: normalizeTariq(recitation.tariq || recitation.wajh),
       complet: Boolean(recitation.coverage?.complete),
       surahs: surahs && surahs.length > 0 ? surahs : null,
       sizeBytes: resolved.sizeBytes,
