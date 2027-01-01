@@ -210,9 +210,19 @@ export default function useTorrent() {
         );
       }, TORRENT_READY_TIMEOUT);
 
+      /**
+       * A `.torrent` that carries `url-list` (BEP 19) gets its HTTP source from
+       * WebTorrent the moment metadata parses, so nothing is waiting on peers:
+       * report the web seed as live now instead of after the grace timer.
+       */
+      const adoptEmbeddedWebSeed = () => {
+        if (Array.isArray(torrent.urlList) && torrent.urlList.length > 0) webSeedAdded = true;
+      };
+
       const onReady = () => {
         clearTimeout(readyTimeout);
         setError(undefined);
+        adoptEmbeddedWebSeed();
         showPlaylist();
         startWebSeedWatch();
       };
@@ -220,6 +230,7 @@ export default function useTorrent() {
       if (torrent.ready) {
         clearTimeout(readyTimeout);
         setError(undefined);
+        adoptEmbeddedWebSeed();
         showPlaylist();
         startWebSeedWatch();
       } else {
