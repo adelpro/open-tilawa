@@ -83,6 +83,27 @@ function sortQualities(qualities: FanarQuality[] | undefined): FanarQuality[] {
   return [...qualities].sort((a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default)));
 }
 
+/**
+ * Canonical quality class from a Fanar slug. Upstream slugs and names are inconsistent
+ * (`without-fx` is named "بالمؤثرات", `192kbps-with-effects` is named "128 كيلوبت ...",
+ * `128kbps-1` repeats `128kbps`), so the class comes from the slug only:
+ * bitrate (if any) plus whether effects are present.
+ */
+export function fanarQualityKey(slug: string): string {
+  const s = slug.trim().toLowerCase();
+  const kbps = s.match(/(\d+)\s*kbps/)?.[1] ?? '';
+  const fx = /(^|-)with-(fx|effects)/.test(s);
+  return [kbps, fx ? 'fx' : ''].filter(Boolean).join('-') || 'clean';
+}
+
+function fanarQualityLabel(key: string): string {
+  if (key === 'clean') return 'بدون مؤثرات';
+  const [first, second] = key.split('-');
+  const bitrate = /^\d+$/.test(first) ? `${first} كيلوبت` : '';
+  const fx = first === 'fx' || second === 'fx' ? 'بالمؤثرات' : '';
+  return [bitrate, fx].filter(Boolean).join(' ');
+}
+
 /** Deduplicate all quality options exposed by the Fanar API. */
 export async function listFanarQualities(
   options: AdapterOptions = {},
@@ -106,14 +127,15 @@ export async function listFanarQualities(
 
   for (const recitation of rows) {
     for (const quality of recitation.qualities ?? []) {
-      const slug = (quality.slug || '').trim();
-      if (!slug) continue;
+      const raw = (quality.slug || '').trim();
+      if (!raw) continue;
+      const slug = fanarQualityKey(raw);
       if (!bySlug.has(slug)) {
         bySlug.set(slug, {
           slug,
-          label: (quality.name || slug).trim(),
-          isDefault: Boolean(quality.is_default),
-          bitrateKbps: quality.bitrate_kbps ?? null,
+          label: fanarQualityLabel(slug),
+          isDefault: slug === 'clean',
+          bitrateKbps: Number(slug.match(/^\d+/)?.[0]) || quality.bitrate_kbps || null,
         });
       }
     }
@@ -168,8 +190,8 @@ export async function listFanarReciters(
     // Pick at most one playable quality per recitation: preferred quality first, else default.
     const candidates = preferredQuality
       ? [
-          ...qualities.filter((q) => (q.slug || '').trim() === preferredQuality),
-          ...qualities.filter((q) => (q.slug || '').trim() !== preferredQuality),
+          ...qualities.filter((q) => fanarQualityKey(q.slug || '') === fanarQualityKey(preferredQuality)),
+          ...qualities.filter((q) => fanarQualityKey(q.slug || '') !== fanarQualityKey(preferredQuality)),
         ]
       : qualities;
 

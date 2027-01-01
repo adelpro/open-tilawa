@@ -110,7 +110,8 @@ test('FanarAdapter prefers native torrent metadata, falls back to P2P index, and
 
   // Discovers available qualities directly from the Fanar API response.
   const qualities = await listFanarQualities({ fetchImpl, apiBaseUrl: 'https://fanar.example' });
-  assert.deepEqual(qualities.map((q) => q.slug), ['128kbps', 'default', 'with-fx']);
+  assert.deepEqual(qualities.map((q) => q.slug), ['clean', '128', 'fx']);
+  assert.deepEqual(qualities.map((q) => q.label), ['بدون مؤثرات', '128 كيلوبت', 'بالمؤثرات']);
 });
 
 test('adapters enforce maxReciters cap (default 10 per adapter)', async () => {
@@ -367,4 +368,11 @@ test('dedupeReciters merges lower-priority copies as alternates and honours prio
 
   const primary = dedupeReciters([m, f], { mode: 'primary' });
   assert.equal(primary[0].alternates, undefined);
+});
+
+test('fanarQualityKey collapses inconsistent upstream slugs into distinct classes', async () => {
+  const { fanarQualityKey } = await import('@/services/sources/fanar/reciters');
+  const keys = ['128kbps', 'with-fx', 'default', 'without-fx', '128kbps-with-effects', '128kbps-1', '192kbps-with-effects'].map(fanarQualityKey);
+  assert.deepEqual(keys, ['128', 'fx', 'clean', 'clean', '128-fx', '128', '192-fx']);
+  assert.equal(new Set(keys).size, 5);
 });
