@@ -1,6 +1,6 @@
 import type { Instance } from 'webtorrent';
 
-import { rtcConfig } from '@/constants';
+import { resolveRtcConfig } from '@/constants';
 import { sharesPieces } from '@/utils/seed-preference';
 import { whenWorkerReady } from '@/utils/sw-registration';
 
@@ -43,8 +43,13 @@ export function getWebTorrentClient(): Promise<Instance> {
       const WebTorrent = window.WebTorrent;
       if (!WebTorrent) throw new Error('WebTorrent is not loaded');
 
+      const [resolvedRtcConfig, registration] = await Promise.all([
+        resolveRtcConfig(),
+        whenWorkerReady(),
+      ]);
+
       const client = new WebTorrent({
-        tracker: { rtcConfig },
+        tracker: { rtcConfig: resolvedRtcConfig },
         // Sharing is the default; a listener who turned it off starts at zero.
         uploadLimit: sharesPieces() ? -1 : 0,
       }) as Instance;
@@ -52,7 +57,6 @@ export function getWebTorrentClient(): Promise<Instance> {
 
       // `file.streamURL` throws until a server exists, so this must happen
       // before any torrent is added.
-      const registration = await whenWorkerReady();
       if (registration?.active) {
         try {
           (client as any).createServer({ controller: registration });

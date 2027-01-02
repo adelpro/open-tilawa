@@ -238,6 +238,8 @@ node scripts/build-webseed-torrent.mjs --source mp3quran --code ibrahim-akhdar/r
 | Public (build-time) | `SITE_URL` | `https://next.tilawah.cc` | Build env (prerender canonicals + sitemap) |
 | Optional (build-time) | `VITE_TURN_USERNAME` / `VITE_TURN_PASSWORD` | *(unset / free STUN only)* | Set only if keeping self-hosted `turn.tilawah.cc` as an optional P2P booster (`src/constants/rtc-config.ts`) |
 | Secret (never `VITE_*`) | `FANAR_API_KEY` | *(optional)* | GitHub Actions Secrets + Cloudflare Worker secret only |
+| Secret (never `VITE_*`) | `TURN_KEY_ID` / `TURN_KEY_API_TOKEN` | *(optional)* | Cloudflare Realtime TURN secrets for `GET /api/turn-credentials` (Worker-only) |
+| Optional (Worker var) | `TURN_CREDENTIAL_TTL` | `3600` | Credential lifetime in seconds for `GET /api/turn-credentials` (clamped `60`–`86400`) |
 
 The built v2 app is pure static assets and needs zero runtime `.env` files.
 
@@ -256,6 +258,8 @@ GitHub branch push (tilawah-next / main)
    ▼
 Cloudflare Worker build (~30–60 s, zero load on home server)
    ├── Serves dist/ (SPA, SW, prerendered HTML, /p2p-index/*.torrent) at the edge
+   ├── /api/turn-credentials (same-origin, Cache-Control: no-store):
+   │     mints ephemeral Cloudflare Realtime TURN ICE servers using TURN_KEY_ID / TURN_KEY_API_TOKEN
    └── Optional /api/fanar/* route (only if Fanar enforces PR #698 API keys):
          injects FANAR_API_KEY secret server-side so keys never reach the browser
 ```
@@ -263,7 +267,7 @@ Cloudflare Worker build (~30–60 s, zero load on home server)
 - **Why this fits v2:** Automatic redeploys on every GitHub Action commit, free global CDN for `.torrent` files and HTML, zero Docker builds on the 7.6 GB home server, and a built-in home for the optional Fanar API key proxy.
 - **Worker files in `apps/web/`:**
   - `apps/web/wrangler.jsonc` — configures `assets.directory = "./dist"`, `not_found_handling = "single-page-application"`, and `run_worker_first = ["/api/*"]`.
-  - `apps/web/worker/index.ts` — optional `/api/fanar/*` proxy (`GET`/`HEAD`/`OPTIONS`) that injects `FANAR_API_KEY` server-side when set and caches responses for 300 s; all other requests fall through to `env.ASSETS.fetch(request)`.
+  - `apps/web/worker/index.ts` — serves `GET /api/turn-credentials` (same-origin, `Cache-Control: no-store`, ephemeral Cloudflare Realtime TURN credentials via `TURN_KEY_ID` / `TURN_KEY_API_TOKEN`) and the optional `/api/fanar/*` proxy (`GET`/`HEAD`/`OPTIONS`) that injects `FANAR_API_KEY` server-side when set and caches responses for 300 s; all other requests fall through to `env.ASSETS.fetch(request)`.
   - `apps/web/public/_headers` — sets `no-cache, no-store, must-revalidate` on `/sw.js` and `public, max-age=31536000, immutable` on `/p2p-index/torrents/*`.
 - **Cloudflare Workers Git integration settings:**
   - Production branch: `tilawah-next` (for `next.tilawah.cc`; switch to `main` at v2 GA for `tilawah.cc`)
@@ -271,6 +275,7 @@ Cloudflare Worker build (~30–60 s, zero load on home server)
   - Build command: `npm ci --ignore-scripts && npm run build`
   - Deploy command: `npx wrangler deploy`
   - Build env vars: `VITE_RECITER_SOURCES=fanar,mp3quran`, `SITE_URL=https://next.tilawah.cc` (optionally set `VITE_TURN_USERNAME` + `VITE_TURN_PASSWORD` to boost strict-NAT P2P via `turn.tilawah.cc`; set `VITE_FANAR_API_URL=/api/fanar` + secret `FANAR_API_KEY` only if Fanar enforces API keys)
+  - Worker secrets (runtime): `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` (from Cloudflare Realtime TURN; optional plain var `TURN_CREDENTIAL_TTL`, default `3600`)
 - **Only required home-server container for v2:** `open-tilawa-tracker` (~50 MB RAM, WebSocket signaling only). `open-tilawa-turn` (`coturn`) can stay running as an optional P2P booster.
 
 ### Current parallel preview: Docker `web-next` (`next.tilawah.cc`)

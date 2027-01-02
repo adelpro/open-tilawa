@@ -4,10 +4,90 @@ interface Env {
   };
   FANAR_API_ORIGIN?: string;
   FANAR_API_KEY?: string;
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
+  TURN_CREDENTIAL_TTL?: string;
 }
 
 const DEFAULT_FANAR_ORIGIN = 'https://api.cms.itqan.dev';
 const FANAR_PREFIX = '/api/fanar/';
+const TURN_CREDENTIALS_PATH = '/api/turn-credentials';
+const DEFAULT_TURN_TTL_SECONDS = 3600;
+const MIN_TURN_TTL_SECONDS = 60;
+const MAX_TURN_TTL_SECONDS = 86400;
+
+function parseTurnTtl(raw?: string): number {
+  if (!raw) return DEFAULT_TURN_TTL_SECONDS;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || Number.isNaN(parsed)) return DEFAULT_TURN_TTL_SECONDS;
+  return Math.min(Math.max(parsed, MIN_TURN_TTL_SECONDS), MAX_TURN_TTL_SECONDS);
+}
+
+function jsonNoStore(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+export async function handleTurnCredentials(
+  request: Request,
+  url: URL,
+  env: Env,
+  fetchFn: typeof fetch = fetch,
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return new Response('Method Not Allowed', {
+      status: 405,
+      headers: {
+        Allow: 'GET',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) {
+    return jsonNoStore({ error: 'forbidden_origin' }, 403);
+  }
+
+  const fetchSite = request.headers.get('Sec-Fetch-Site');
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return jsonNoStore({ error: 'forbidden_origin' }, 403);
+  }
+
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) {
+    return jsonNoStore({ iceServers: [] }, 200);
+  }
+
+  const endpoint = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(env.TURN_KEY_ID)}/credentials/generate-ice-servers`;
+  try {
+    const upstream = await fetchFn(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ttl: parseTurnTtl(env.TURN_CREDENTIAL_TTL) }),
+    });
+
+    if (!upstream.ok) {
+      return jsonNoStore({ error: 'turn_upstream_failed' }, 502);
+    }
+
+    const data = (await upstream.json()) as { iceServers?: unknown };
+    if (!Array.isArray(data?.iceServers)) {
+      return jsonNoStore({ error: 'turn_upstream_failed' }, 502);
+    }
+
+    return jsonNoStore({ iceServers: data.iceServers }, 200);
+  } catch {
+    return jsonNoStore({ error: 'turn_upstream_failed' }, 502);
+  }
+}
 
 async function proxyFanar(request: Request, url: URL, env: Env): Promise<Response> {
   if (request.method === 'OPTIONS') {
@@ -56,6 +136,9 @@ async function proxyFanar(request: Request, url: URL, env: Env): Promise<Respons
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === TURN_CREDENTIALS_PATH) {
+      return handleTurnCredentials(request, url, env);
+    }
     if (url.pathname.startsWith(FANAR_PREFIX)) {
       return proxyFanar(request, url, env);
     }

@@ -259,11 +259,15 @@ export default function useTorrent() {
             : prev,
         );
       };
-      const onWire = () => {
+      const refreshPeers = () => {
         if (cancelled) return;
         setTorrentInfo((prev) =>
           prev ? { ...prev, peers: realPeers() } : prev,
         );
+      };
+      const onWire = (wire?: { once?: (event: string, cb: () => void) => void }) => {
+        refreshPeers();
+        wire?.once?.('close', refreshPeers);
       };
       /** Demand resumed after a buffer: the swarm gets its grace period again. */
       const onInterested = () => {
