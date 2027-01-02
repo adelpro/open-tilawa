@@ -3,7 +3,10 @@
   "main": "./worker/index.ts",
   "compatibility_date": "2027-01-01",
   "observability": {
-    "enabled": false
+    "logs": {
+      "enabled": false,
+      "invocation_logs": true
+    }
   },
   "assets": {
     "directory": "./dist",
