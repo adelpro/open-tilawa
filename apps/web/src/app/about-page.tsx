@@ -165,7 +165,7 @@ export default function AboutPage() {
         <p className="mt-10 text-[1rem] leading-relaxed text-ink">{about.closing}</p>
 
         <p className="mt-8 text-[0.75rem] leading-relaxed text-muted">
-          {about.license} <span className="tnum">{APP_VERSION}</span>.
+          {about.license} <span dir="ltr" className="tnum">{APP_VERSION}</span>.
         </p>
       </div>
     </main>

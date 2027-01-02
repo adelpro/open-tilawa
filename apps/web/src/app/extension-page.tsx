@@ -25,9 +25,11 @@ export default function ExtensionPage() {
   return (
     <main className="page-screen">
       <div className="w-full max-w-[520px] lg:max-w-[700px]">
-        <div className="flex items-start gap-4">
-          <Icon name="puzzle" size={24} className="mt-2 shrink-0 text-muted lg:mt-4" />
-          <h1 className="text-[3rem] font-semibold leading-[1.05] text-ink lg:text-[5rem]">{copy.title}</h1>
+        <div className="flex items-start gap-4 text-[3rem] leading-[1.05] lg:text-[5rem]">
+          <span className="flex h-[1.05em] shrink-0 items-center text-muted">
+            <Icon name="puzzle" size={24} />
+          </span>
+          <h1 className="font-semibold text-ink">{copy.title}</h1>
         </div>
         <p className="mt-5 text-[1.125rem] leading-relaxed text-ink lg:text-[1.25rem]">{copy.lede}</p>
 
