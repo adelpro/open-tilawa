@@ -4,8 +4,12 @@
   "compatibility_date": "2027-01-01",
   "observability": {
     "logs": {
-      "enabled": false,
+      "enabled": true,
+      "head_sampling_rate": 0.1,
       "invocation_logs": true
+    },
+    "traces": {
+      "enabled": false
     }
   },
   "assets": {
