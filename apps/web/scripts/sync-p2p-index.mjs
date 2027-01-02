@@ -15,6 +15,9 @@ import path from 'node:path';
 import {
   ADAPTER_REGISTRY,
   ALL_SOURCE_IDS,
+  createFanarAdapter,
+  createMp3QuranV4Adapter,
+  fetchRecitersFromAdapters,
   MAX_RECITERS_PER_ADAPTER,
 } from '../src/services/sources/index.ts';
 import {
@@ -195,15 +198,73 @@ async function main() {
     console.log(`[${id}] done: kept=${kept}, added=${added}, pruned=${pruned}`);
   }
 
+  // Build static extension catalogue from active adapters filtered to published torrents.
+  if (!args.dryRun) {
+    try {
+      const localIndexFetch = async (input, init) => {
+        const url = typeof input === 'string' ? input : input?.url ?? '';
+        if (url.startsWith('/p2p-index/')) {
+          const filePath = path.join(outDir, url.slice('/p2p-index/'.length));
+          try {
+            const data = fs.readFileSync(filePath, 'utf8');
+            return new Response(data, { status: 200, headers: { 'Content-Type': 'application/json' } });
+          } catch {
+            return new Response('not found', { status: 404 });
+          }
+        }
+        return fetch(input, init);
+      };
+
+      const allReciters = await fetchRecitersFromAdapters(ALL_SOURCE_IDS, {
+        adapters: {
+          fanar: createFanarAdapter({ fetchImpl: localIndexFetch }),
+          mp3quran: createMp3QuranV4Adapter({ fetchImpl: localIndexFetch }),
+        },
+        mode: 'all',
+        maxPerAdapter: args.maxPerProvider,
+      });
+      const seenHashes = new Set();
+      const rows = [];
+      for (const reciter of allReciters) {
+        const hash = (reciter.infohash || '').trim().toLowerCase();
+        if (!hash || !referencedTorrents.has(`${hash}.torrent`) || seenHashes.has(hash)) {
+          continue;
+        }
+        seenHashes.add(hash);
+        rows.push({
+          id: reciter.id,
+          infohash: hash,
+          magnet: reciter.magnet || `magnet:?xt=urn:btih:${hash}`,
+          torrentUrl: `/p2p-index/torrents/${hash}.torrent`,
+          slug: reciter.slug || '',
+          name: reciter.nameEn || reciter.name,
+          nameAr: reciter.name,
+          riwaya: reciter.riwaya || 'unknown',
+          sizeBytes: reciter.sizeBytes ?? null,
+          fileCount: Array.isArray(reciter.surahs) ? reciter.surahs.length : (reciter.complet ? 114 : 0),
+          surahs: Array.isArray(reciter.surahs) ? reciter.surahs : null,
+          source: reciter.source || null,
+        });
+      }
+      const cataloguePath = path.join(outDir, 'catalogue.json');
+      fs.writeFileSync(
+        cataloguePath,
+        `${JSON.stringify({ generatedAt: new Date().toISOString(), reciters: rows }, null, 2)}\n`,
+      );
+      console.log(`[catalogue] wrote ${rows.length} entries to catalogue.json`);
+    } catch (err) {
+      console.warn(`[catalogue] failed to build catalogue.json: ${err.message}`);
+    }
+  }
+
   // Delete JSON indexes for removed providers.
   for (const entry of fs.readdirSync(outDir, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
     const id = entry.name.slice(0, -5);
-    if (!activeSourceSet.has(id)) {
-      const staleJson = path.join(outDir, entry.name);
-      console.log(`removing stale provider index: ${entry.name}`);
-      if (!args.dryRun) fs.rmSync(staleJson, { force: true });
-    }
+    if (id === 'catalogue' || activeSourceSet.has(id)) continue;
+    const staleJson = path.join(outDir, entry.name);
+    console.log(`removing stale provider index: ${entry.name}`);
+    if (!args.dryRun) fs.rmSync(staleJson, { force: true });
   }
 
   // Delete orphaned `.torrent` files no longer referenced by any active index.

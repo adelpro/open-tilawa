@@ -4,8 +4,7 @@ import { test } from 'node:test';
 import { shellHeadTags } from '../scripts/head.mjs';
 import { seedBody } from '../scripts/seed-body.mjs';
 import { MESSAGES } from '../src/i18n/messages.ts';
-import { SEED_CLIENTS } from '../src/constants/seed-clients.ts';
-import { PEER_PORT_COMMAND, installCommand } from '../src/constants/seeder.ts';
+import { STORE_URLS } from '../src/constants/stores.ts';
 
 /**
  * The rule the release got wrong once: `routes.ts` says it is the one place a path
@@ -204,40 +203,29 @@ test('the add-on page is prerendered with the stores it actually links', () => {
   assert.match(SOURCE, /extensionHref/);
 });
 
-test('the static /seed body carries the clients and the list, not just the node manual', () => {
+test('the static /seed body focuses on the browser booster add-on', () => {
   const page = MESSAGES.ar.seedPage;
   const html = seedBody(page, {
-    command: installCommand({ diskGb: 50, uploadKbps: 20000 }),
-    peerPortCommand: PEER_PORT_COMMAND,
-    clients: SEED_CLIENTS,
     extensionHref: '/extension',
+    storeUrls: STORE_URLS,
   });
 
-  assert.match(html, /qBittorrent/);
-  assert.match(html, /https:\/\/www\.qbittorrent\.org\/download/);
-  assert.doesNotMatch(html, /deluge/i);
-  assert.ok(html.includes(page.magnets.title));
-  assert.ok(html.includes(page.operators.title));
-  // The operator manual still ships: one page, two readers.
-  assert.ok(html.includes(page.why.title));
-  assert.ok(html.includes(page.faq.title));
-  // Nothing invented, and no seed in a document nobody can copy from a `fetch`.
-  assert.doesNotMatch(html, /magnet:\?/);
-  assert.doesNotMatch(html, /ws=/);
-  // Anchors are the in-page navigation, and the folds are real <details>.
-  assert.match(html, /href="#clients"/);
-  assert.match(html, /href="#magnets"/);
-  assert.match(html, /href="#operators"/);
-  assert.ok(html.includes(page.anchors.label));
-  // The add-on section rides in the same document: a crawler sees the browser
-  // chips and the door to the add-on page, not only the node manual.
+  assert.match(html, /id="how"/);
+  assert.match(html, /id="extension"/);
+  assert.match(html, /id="faq"/);
+  assert.match(html, /href="#how"/);
+  assert.match(html, /href="#extension"/);
+  assert.match(html, /href="#faq"/);
+  assert.match(html, /href="\/extension"/);
+  assert.ok(html.includes(page.how.title));
   assert.ok(html.includes(page.extension.title));
   assert.ok(html.includes(page.extension.lede));
   assert.ok(page.extension.browsers.every((browser) => html.includes(browser)));
-  assert.doesNotMatch(html, /قريبًا/, 'all three listings are live; the page promises nothing');
-  assert.match(html, /href="\/extension"/);
-  assert.doesNotMatch(html, /id="extension"[\s\S]*magnet:\?/);
-  assert.ok((html.match(/<details>/g) ?? []).length >= 6, 'the operator half is not folded');
-  // The port command carries `&&`, which has to be escaped.
-  assert.ok(html.includes('&amp;&amp;'));
+  assert.ok(html.includes(STORE_URLS.chrome));
+  assert.ok(html.includes(STORE_URLS.firefox));
+  assert.ok(html.includes(STORE_URLS.edge));
+  assert.doesNotMatch(html, /qBittorrent/i);
+  assert.doesNotMatch(html, /magnet:\?/);
+  assert.doesNotMatch(html, /deploy-node\.sh/);
+  assert.ok((html.match(/<details>/g) ?? []).length === page.faq.items.length);
 });

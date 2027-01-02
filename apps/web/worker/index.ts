@@ -15,6 +15,16 @@ const TURN_CREDENTIALS_PATH = '/api/turn-credentials';
 const DEFAULT_TURN_TTL_SECONDS = 3600;
 const MIN_TURN_TTL_SECONDS = 60;
 const MAX_TURN_TTL_SECONDS = 86400;
+const ALLOWED_EXTENSION_ORIGINS = new Set([
+  'chrome-extension://jfbadgomkkhmemefgckcadjfoldojekk',
+  'chrome-extension://nolphcjcahcbkkiohdkdmkkcdableoom',
+  'chrome-extension://opbhejfgfikjgnckojangiodobblkjfi',
+]);
+
+function isAllowedExtensionOrigin(origin: string, request: Request): boolean {
+  if (ALLOWED_EXTENSION_ORIGINS.has(origin)) return true;
+  return origin.startsWith('moz-extension://') && request.headers.get('X-Tilawah-Client') === 'companion';
+}
 
 function parseTurnTtl(raw?: string): number {
   if (!raw) return DEFAULT_TURN_TTL_SECONDS;
@@ -23,14 +33,16 @@ function parseTurnTtl(raw?: string): number {
   return Math.min(Math.max(parsed, MIN_TURN_TTL_SECONDS), MAX_TURN_TTL_SECONDS);
 }
 
-function jsonNoStore(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
-  });
+function jsonNoStore(body: unknown, status = 200, corsOrigin?: string): Response {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  };
+  if (corsOrigin) {
+    headers['Access-Control-Allow-Origin'] = corsOrigin;
+    headers['Vary'] = 'Origin';
+  }
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 export async function handleTurnCredentials(
@@ -50,17 +62,18 @@ export async function handleTurnCredentials(
   }
 
   const origin = request.headers.get('Origin');
-  if (origin && origin !== url.origin) {
+  const extensionOrigin = origin && isAllowedExtensionOrigin(origin, request) ? origin : undefined;
+  if (origin && origin !== url.origin && !extensionOrigin) {
     return jsonNoStore({ error: 'forbidden_origin' }, 403);
   }
 
   const fetchSite = request.headers.get('Sec-Fetch-Site');
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+  if (!extensionOrigin && fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
     return jsonNoStore({ error: 'forbidden_origin' }, 403);
   }
 
   if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) {
-    return jsonNoStore({ iceServers: [] }, 200);
+    return jsonNoStore({ iceServers: [] }, 200, extensionOrigin);
   }
 
   const endpoint = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(env.TURN_KEY_ID)}/credentials/generate-ice-servers`;
@@ -75,17 +88,17 @@ export async function handleTurnCredentials(
     });
 
     if (!upstream.ok) {
-      return jsonNoStore({ error: 'turn_upstream_failed' }, 502);
+      return jsonNoStore({ error: 'turn_upstream_failed' }, 502, extensionOrigin);
     }
 
     const data = (await upstream.json()) as { iceServers?: unknown };
     if (!Array.isArray(data?.iceServers)) {
-      return jsonNoStore({ error: 'turn_upstream_failed' }, 502);
+      return jsonNoStore({ error: 'turn_upstream_failed' }, 502, extensionOrigin);
     }
 
-    return jsonNoStore({ iceServers: data.iceServers }, 200);
+    return jsonNoStore({ iceServers: data.iceServers }, 200, extensionOrigin);
   } catch {
-    return jsonNoStore({ error: 'turn_upstream_failed' }, 502);
+    return jsonNoStore({ error: 'turn_upstream_failed' }, 502, extensionOrigin);
   }
 }
 

@@ -25,7 +25,7 @@ test('every seedPage string exists in both locales', () => {
   assert.deepEqual(keys(MESSAGES.en.seedPage).sort(), keys(MESSAGES.ar.seedPage).sort());
 });
 
-test('the three ways to share exist in both locales', () => {
-  assert.equal(MESSAGES.ar.about.node.ways.length, 3);
+test('the two ways to share exist in both locales', () => {
+  assert.equal(MESSAGES.ar.about.node.ways.length, 2);
   assert.deepEqual(keys(MESSAGES.en.about.node.ways).sort(), keys(MESSAGES.ar.about.node.ways).sort());
 });

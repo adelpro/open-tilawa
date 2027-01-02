@@ -74,4 +74,11 @@ export function notifyCompanion(release: CompanionRelease): void {
   const message = playMessage(release);
   if (!message) return;
   for (const id of companionTargets(COMPANION_IDS, window.location.hostname)) send(id, message);
+  // Firefox does not support `externally_connectable`; relay via a same-origin
+  // window message picked up by the extension's `https://tilawah.cc/*` bridge.
+  try {
+    window.postMessage(message, window.location.origin);
+  } catch {
+    // ignore
+  }
 }

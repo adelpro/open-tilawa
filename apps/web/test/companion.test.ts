@@ -54,3 +54,22 @@ test('without a window — the prerender, or any non-browser run — sending is 
   // prerenders this component tree at build time.
   assert.doesNotThrow(() => notifyCompanion(release));
 });
+
+test('notifyCompanion posts a same-origin message for the Firefox bridge', () => {
+  const posted: { data: unknown; origin: string }[] = [];
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = {
+    location: { hostname: 'tilawah.cc', origin: 'https://tilawah.cc' },
+    postMessage: (data: unknown, origin: string) => {
+      posted.push({ data, origin });
+    },
+  };
+  try {
+    notifyCompanion(release);
+  } finally {
+    if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = prevWindow;
+  }
+
+  assert.deepEqual(posted, [{ data: playMessage(release), origin: 'https://tilawah.cc' }]);
+});

@@ -30,8 +30,6 @@ import { breadcrumbTrail, combinedGraph, directoryGraph, faqPage, reciterGraph, 
 import { SURAHS } from '../src/constants/surah.ts';
 import { SURAH_NAMES_EN } from '../src/i18n/surah-names-en.ts';
 import { MESSAGES } from '../src/i18n/messages.ts';
-import { PEER_PORT_COMMAND, installCommand } from '../src/constants/seeder.ts';
-import { SEED_CLIENTS } from '../src/constants/seed-clients.ts';
 import { STORE_URLS } from '../src/constants/stores.ts';
 import { siteManifest } from '../src/utils/site-version.ts';
 import { createFanarAdapter, createMp3QuranV4Adapter, fetchRecitersFromAdapters, parseEnabledSources } from '../src/services/sources/index.ts';
@@ -324,10 +322,8 @@ addPage('/seed', (locale, copy) => {
     description: page.lede,
     index: indexable('seed'),
     body: seedBody(page, {
-      command: installCommand({ diskGb: 50, uploadKbps: 20000 }),
-      peerPortCommand: PEER_PORT_COMMAND,
-      clients: SEED_CLIENTS,
       extensionHref: urlFor('/extension', locale),
+      storeUrls: STORE_URLS,
     }),
   };
 });

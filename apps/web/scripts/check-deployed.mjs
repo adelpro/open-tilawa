@@ -28,7 +28,6 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
 const SITE = (process.env.CHECK_URL ?? 'https://tilawah.cc').replace(/\/$/, '');
-const CATALOGUE = process.env.CHECK_CATALOGUE ?? 'https://console.tilawah.cc';
 const MODULE = process.env.PLAYWRIGHT_MODULE ?? 'playwright';
 
 /** Surahs the check opens; 1 is the control, 18 and 36 are what a stale restore shows. */
@@ -56,26 +55,60 @@ async function loadPlaywright() {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The catalogue is the only source of releases; the check follows it, not a fixture. */
+/** The static v2 P2P catalogue is the source of published releases. */
 async function roster() {
-  for (let attempt = 1; ; attempt += 1) {
-    const response = await fetch(`${CATALOGUE}/api/public/reciters?page=1&range=20`, {
+  const response = await fetch(`${SITE}/p2p-index/catalogue.json`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.ok) {
+    const body = await response.json();
+    if (Array.isArray(body.reciters) && body.reciters.length > 0) {
+      return body.reciters.filter((release) => release.slug && release.infohash);
+    }
+  }
+
+  // Fallback to per-provider P2P indexes if catalogue.json is not yet deployed.
+  const out = [];
+  for (const source of ['fanar', 'mp3quran']) {
+    const res = await fetch(`${SITE}/p2p-index/${source}.json`, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(15_000),
     });
-    // Public endpoints rate-limit; a release check that fails on the third run in a
-    // minute would teach everyone to ignore it.
-    if (response.status === 429 && attempt < 3) {
-      await sleep(attempt * 2000);
-      continue;
+    if (!res.ok) continue;
+    const map = await res.json();
+    for (const [key, entry] of Object.entries(map)) {
+      if (entry?.infoHash) {
+        out.push({ slug: `${source}-${key}`, infohash: entry.infoHash });
+      }
     }
-    if (!response.ok) throw new Error(`catalogue answered ${response.status}`);
-    const body = await response.json();
-    if (!Array.isArray(body.reciters) || body.reciters.length === 0) {
-      throw new Error('catalogue returned no releases');
-    }
-    return body.reciters.filter((release) => release.slug && release.infohash);
   }
+  if (out.length === 0) throw new Error('catalogue returned no releases');
+  return out;
+}
+
+async function checkTurnCredentials() {
+  console.log('\nturn credentials');
+  const response = await fetch(`${SITE}/api/turn-credentials`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status !== 200) {
+    return fail(`/api/turn-credentials answered ${response.status}`);
+  }
+  const cacheControl = (response.headers.get('cache-control') || '').toLowerCase();
+  if (!cacheControl.includes('no-store')) {
+    fail(`/api/turn-credentials missing Cache-Control: no-store (got "${cacheControl}")`);
+  }
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    return fail(`/api/turn-credentials returned non-JSON content-type "${contentType}"`);
+  }
+  const body = await response.json();
+  if (!Array.isArray(body?.iceServers)) {
+    return fail('/api/turn-credentials missing iceServers array');
+  }
+  pass(`/api/turn-credentials 200 no-store (${body.iceServers.length} iceServers)`);
 }
 
 /**
@@ -268,6 +301,7 @@ const executablePath =
   process.env.CHROME_PATH ?? (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
 const browser = await playwright.chromium.launch(executablePath ? { executablePath } : {});
 try {
+  await checkTurnCredentials();
   await checkListenLinks(browser, catalogue);
   await checkSitemap(catalogue);
   await checkSiteVersion(catalogue);

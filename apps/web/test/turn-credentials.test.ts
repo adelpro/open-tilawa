@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import worker, { handleTurnCredentials } from '../worker/index.ts';
-import { isValidIceServer, resolveRtcConfig } from '../src/constants/rtc-config.ts';
+import { isValidIceServer, resolveRtcConfig, rtcConfig } from '../src/constants/rtc-config.ts';
 
 const MOCK_ENV = {
   ASSETS: {
@@ -259,4 +259,78 @@ test('resolveRtcConfig uses fetched iceServers and falls back cleanly on errors'
 test('service worker excludes /api/ from runtime StaleWhileRevalidate cache', () => {
   const swSource = readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8');
   assert.equal(swSource.includes("!url.pathname.startsWith('/api/')"), true);
+});
+
+test('handleTurnCredentials allowlists Tilawah Companion extension origins', async () => {
+  const url = new URL('https://tilawah.cc/api/turn-credentials');
+  const env = { ...MOCK_ENV, TURN_KEY_ID: 'k', TURN_KEY_API_TOKEN: 't' };
+  const mockFetch = (async () =>
+    new Response(JSON.stringify({ iceServers: SAMPLE_ICE_SERVERS }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' },
+    })) as typeof fetch;
+
+  const chromeOrigin = 'chrome-extension://jfbadgomkkhmemefgckcadjfoldojekk';
+  const chromeRes = await handleTurnCredentials(
+    new Request(url, {
+      method: 'GET',
+      headers: { Origin: chromeOrigin, 'Sec-Fetch-Site': 'cross-site' },
+    }),
+    url,
+    env,
+    mockFetch,
+  );
+  assert.equal(chromeRes.status, 200);
+  assert.equal(chromeRes.headers.get('access-control-allow-origin'), chromeOrigin);
+  assert.equal(chromeRes.headers.get('vary'), 'Origin');
+  assert.equal(chromeRes.headers.get('cache-control'), 'no-store');
+
+  const mozOrigin = 'moz-extension://12345678-1234-1234-1234-1234567890ab';
+  const mozOk = await handleTurnCredentials(
+    new Request(url, {
+      method: 'GET',
+      headers: {
+        Origin: mozOrigin,
+        'Sec-Fetch-Site': 'cross-site',
+        'X-Tilawah-Client': 'companion',
+      },
+    }),
+    url,
+    env,
+    mockFetch,
+  );
+  assert.equal(mozOk.status, 200);
+  assert.equal(mozOk.headers.get('access-control-allow-origin'), mozOrigin);
+  assert.equal(mozOk.headers.get('vary'), 'Origin');
+
+  const mozNoHeader = await handleTurnCredentials(
+    new Request(url, {
+      method: 'GET',
+      headers: { Origin: mozOrigin, 'Sec-Fetch-Site': 'cross-site' },
+    }),
+    url,
+    env,
+    mockFetch,
+  );
+  assert.equal(mozNoHeader.status, 403);
+
+  const unknownExt = await handleTurnCredentials(
+    new Request(url, {
+      method: 'GET',
+      headers: { Origin: 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+    }),
+    url,
+    env,
+    mockFetch,
+  );
+  assert.equal(unknownExt.status, 403);
+});
+
+test('static rtcConfig fallback is STUN-only with no self-hosted TURN URL', () => {
+  const urls = (rtcConfig.iceServers ?? []).flatMap((s) =>
+    Array.isArray(s.urls) ? s.urls : [s.urls],
+  );
+  assert.ok(urls.length > 0);
+  assert.ok(urls.every((u) => u.startsWith('stun:')));
+  assert.ok(!urls.some((u) => u.includes('turn.tilawah.cc')));
 });
