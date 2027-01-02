@@ -1,28 +1,15 @@
-# What is actually public
+# What is actually public (Tilawah v2)
 
-![What is actually public](05-public-names.png)
+Three public hostnames, zero open router ports.
 
-Four names, two doors.
+| Name | Goes to | Purpose |
+|---|---|---|
+| `tilawah.cc` | Cloudflare Worker `open-tilawa` (originless proxied `AAAA 100::` + `tilawah.cc/*` route) | Web app, static `/p2p-index/`, `GET /api/turn-credentials`, optional `/api/fanar/*` |
+| `tracker.tilawah.cc` | `cloudflared-tilawah` → `127.0.0.1:8083` (WebSockets) | Stateless WebTorrent WebRTC signaling tracker |
+| `gun.tilawah.cc` | `cloudflared-tilawah` → `127.0.0.1:8765` (WebSockets) | Optional anonymous sync-circle relay |
 
-| Name | Goes to |
-|---|---|
-| `tilawah.cc` | `edge` → `web` |
-| `tracker.tilawah.cc` | `edge` → `tracker`, websockets |
-| `console.tilawah.cc` | the admin door |
-| `turn.tilawah.cc` | coturn, directly |
+**TURN relay** is served by **Cloudflare Realtime TURN** (`turn.cloudflare.com`, `stun.cloudflare.com`) using short-lived credentials minted by `GET /api/turn-credentials` — no `turn.tilawah.cc` DNS record or home-IP port-forward is needed.
 
-Only two doors are reachable from the internet, and both are published on the host
-loopback: `8084` for `edge`, `9400` for the admin door. Everything else binds to
-loopback or the compose network and is reached through one of those two doors —
-`8083` by `edge`, `8085` by the console. Adding a public surface means adding a
-tunnel, not opening a port.
+**Retired v1 hostnames:** `console.tilawah.cc`, `staging.tilawah.cc`, `next.tilawah.cc`, `turn.tilawah.cc`, and `turn.quran.us.kg`.
 
-`turn` is the deliberate exception: it is a **direct grey-cloud A record** pointing
-at coturn, not a tunnel CNAME. TURN needs UDP, and Cloudflare's proxy does not carry
-it. It relays WebRTC between listeners; it is not a tracker and never appears in a
-magnet.
-
-> `INFRASTRUCTURE.md` §4 still says TURN's TCP arrives through the tunnel. The DNS
-> says otherwise — the drawing follows the DNS.
-
-Details: [INFRASTRUCTURE.md](../INFRASTRUCTURE.md) §4, §7.
+Details: [INFRASTRUCTURE.md](../INFRASTRUCTURE.md).

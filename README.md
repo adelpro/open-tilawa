@@ -1,199 +1,154 @@
-# open-tilawa
+# Open Tilawa (Tilawah v2.0.0)
 
-![Tilawah — the Open Tilawa player on a phone, playing Surah Al-Fatiha](apps/web/public/banner.png)
+Privacy-first, ad-free Qur'an recitation player powered by **BEP 19 HTTP WebSeeds**, **WebRTC peer-to-peer piece sharing**, **Cloudflare Workers with Static Assets**, and **Cloudflare Realtime TURN** — with no central media storage server, no database, and no account required.
 
-Self-hostable infrastructure for the **Open Tilawa WebTorrent stack**: a
-peer-to-peer Quran recitation player that streams audio from WebTorrent peers,
-with the operator's own node as the HTTP safety net.
+---
 
-Playback, cold starts and the no-peer path are documented in
-**[docs/STREAMING.md](docs/STREAMING.md)**.
+## Architecture Overview
 
-Store listing artwork and large-screen shots live in **[store/](store/)**.
-
-## High-level architecture
-
-```
-Browser (React/Vite SPA)
-   │  WebTorrent (WebRTC + WebSocket trackers)
-   │  HTTP range requests to our own web seed (/media/<folder>/<file>)
-   ▼
-Edge (nginx)  ──►  Web (SPA + /torrents/*.torrent + /media/*)
-   │
-   ├──► Tracker (bittorrent-tracker, WS+HTTP)  ◄── seeders + browsers
-   │
-   └──► (coturn, host network)  ◄── WebRTC relay
-Seeder (node WebTorrent)  ──►  downloads torrents, saves .torrent files to shared volume
+```text
+Browser (React/Vite SPA + merged Workbox/WebTorrent Service Worker)
+  ├── Static app, HTML & /p2p-index/ ◄── Cloudflare Workers with Static Assets (tilawah.cc)
+  ├── Reciter metadata & qualities   ◄── Fanar API (api.cms.itqan.dev)
+  │                                  ◄── MP3Quran v4 (api.mp3quran.net/v4)
+  ├── Ephemeral TURN credentials     ◄── GET /api/turn-credentials (Worker → Cloudflare Realtime TURN)
+  ├── WebRTC SDP signaling           ◄── wss://tracker.tilawah.cc (stateless, ~50 MB RAM)
+  │                                      + fallback public WebSocket trackers
+  ├── Sync circle relay (optional)   ◄── wss://gun.tilawah.cc/gun (GunDB relay)
+  └── Audio pieces (512 KiB, SHA-1)
+        ├── BEP 19 HTTP Range (206)  ◄── Fanar R2 (storage.cms.itqan.dev)
+        │                            ◄── MP3Quran CDN (cdn.mp3quran.net)
+        └── WebRTC RTCDataChannel    ◄── Other listeners + Tilawah Companion booster (v2.0.0)
+                                         (direct STUN/mDNS, or Cloudflare TURN relay)
 ```
 
-### Services (docker-compose.yml)
+Self-hosted infrastructure is reduced to two stateless/lightweight containers: **`open-tilawa-tracker`** (`127.0.0.1:8083`) and **`gun-relay`** (`127.0.0.1:8765`), exposed through `cloudflared-tilawah`. All v1 services (`admin-api`, `admin-web`, `admin-edge`, `backup-bridge`, `seeder`, `nginx` edge, `/media/`, and self-hosted `coturn` + DDNS cron) are retired.
 
-| Service | Image | Role | Port |
-|---|---|---|---|
-| `edge` | nginx:alpine | Reverse proxy: routes `/` to web, `/stats`+WS to tracker | 127.0.0.1:8084 |
-| `web` | node:20 build → nginx | Vite SPA + serves `/torrents/*.torrent` from shared volume | 80 (internal) |
-| `tracker` | bittorrent-tracker | WebSocket + HTTP tracker for WebTorrent peers | 127.0.0.1:8083 |
-| `seeder` | node:22 | Seeds all reciter torrents; writes `.torrent` files to `seed_torrents` volume | 6881 |
-| `turn` (separate compose) | coturn | STUN/TURN relay for WebRTC (host network) | 3478, 5349, 49160–49200 |
+---
 
-Volumes: `seed_downloads` (seeder data), `seed_torrents` (shared with web for `.torrent` serving).
+## How Audio Loads Piece-by-Piece (BEP 19 + HTTP Byte Ranges)
 
-### Data flow
+Each reciter release is described by a small `.torrent` file (typically ~30–65 KB) committed to `apps/web/public/p2p-index/torrents/<infohash>.torrent` with:
+- **`piece length`**: **512 KiB** (`524_288` bytes; `apps/web/scripts/build-webseed-torrent.mjs`).
+- **`pieces`**: concatenated 20-byte SHA-1 hashes covering all surah MP3 files.
+- **`url-list` (BEP 19)**: the upstream CDN base URL (Fanar R2 or MP3Quran CDN) serving the original MP3 files.
+- **`announce-list`**: `wss://tracker.tilawah.cc` plus public fallback WebSocket trackers.
 
-1. **Seeder** loads every `.torrent` in `/data/torrents`, downloads the release into `/data/downloads`, and keeps seeding. The `.torrent` files are shared with the web container (`/torrents/`), the payload is mounted at `/media/`.
-2. **Browser** loads the SPA and asks the admin catalogue for the published reciters (`GET /api/public/reciters`). There is no reciter list in the bundle; the last good payload is cached in `localStorage`.
-3. **Selecting a reciter** starts `use-torrent.ts`:
-   - Fetches `/torrents/{infohash}.torrent` (metadata over HTTP, no peers needed).
-   - On 200: `client.add(torrentBlob, { announce: wsTrackers, deselect: true })`.
-   - On 404: falls back to `client.add(magnet)` (requires WebRTC peers).
-4. **Playback**: the app registers one service worker (`/sw.js`, PWA + WebTorrent merged), calls `client.createServer()`, and points `<audio>` at `file.streamURL` — a **same-origin** `/webtorrent/<infohash>/<path>` URL. The worker answers range requests from torrent pieces, so playback starts on the first pieces and seeking works. `<audio>` never points at a remote file.
-5. **No peers**: after 8 s with zero peers the client calls `torrent.addWebSeed("<origin>/media/")`. The HTTP channel then stays open for the life of the torrent — mobile P2P drops and recovers constantly, and detaching the fallback at the first peer would turn every handover into a stall. Pieces from it are verified, stored, seeded to other peers, and peers are used in parallel whenever they exist. The audio element's `src` does not change.
-6. **Selection**: only the current surah is selected (`deselect: true` + `file.select()`), so the rest of a 114-file torrent does not compete for bandwidth.
-7. **TURN**: coturn relays WebRTC when direct P2P fails (symmetric NAT). External IP is resolved from the DDNS hostname `turn.tilawah.cc`.
+Step-by-step playback and seeking flow:
 
-### Key constraints (browser WebTorrent)
+1. **Lazy torrent open (`{ deselect: true }`)**: `apps/web/src/utils/torrent-session.ts` adds the `.torrent` with `deselect: true`, so unselected surahs are never downloaded in the background.
+2. **Same-origin Service Worker stream URL**: `apps/web/src/components/audio-engine.tsx` sets `<audio src>` to `file.streamURL` (`/webtorrent/<infohash>/<folder>/<surah>.mp3`). The `<audio>` element never points directly at a remote MP3 during normal P2P playback.
+3. **Browser HTTP `Range` request**: On initial play or any seek, `<audio>` emits `Range: bytes=start-end` against `/webtorrent/...`.
+4. **Service Worker bridge**: The merged Workbox + WebTorrent Service Worker (`apps/web/src/sw.js`) intercepts `/webtorrent/*` and relays the request headers and byte range over a `MessageChannel` to the WebTorrent instance in the page.
+5. **Byte offset → 512 KiB piece indices**: WebTorrent maps `[start, end]` into the exact 512 KiB piece indices covering those bytes (skipping already-cached/downloaded pieces).
+6. **BEP 19 HTTP Range fetch (`WebConn`)**: For any missing piece not yet supplied by a peer, WebTorrent requests only that piece's byte span from the upstream CDN's `url-list` via `Range: bytes=...`.
+   - **CORS preflight sanitizer**: WebTorrent's `WebConn` attaches Node-only `Cache-Control` and `user-agent` headers that strict R2/S3 CDNs (such as `storage.cms.itqan.dev`) reject during `OPTIONS` preflight with `403`. Both the web app (`installWebSeedFetchSanitizer()` in `apps/web/src/utils/webseed.ts`) and the Companion extension (`apps/extension/src/lib/webseed-sanitizer.ts`) strip those headers on `range` requests before `webtorrent.min.js` initializes, keeping `range` intact without patching the vendored bundle.
+7. **SHA-1 verification & `206 Partial Content`**: The CDN responds with `206 Partial Content`. WebTorrent verifies the piece's SHA-1 hash against the `.torrent`, streams the requested bytes back to `<audio>` as `206 Partial Content` (playback starts on the first piece; seeking jumps straight to the target piece), and immediately advertises the verified piece in its BitTorrent `bitfield` so connected peers can request it.
 
-- **WebSocket trackers only** (`wss://`/`ws://`). HTTP/UDP trackers are silently ineffective in a browser.
-- **Metadata without peers**: host `.torrent` files over HTTP (`client.add(url)`) — preferred over magnet fallback.
-- **Web seeds** are `fetch()` calls: the host must allow CORS, and the URL must end in `<torrent folder>/<file>`. Our own `/media/` is same-origin and has that layout, which is why it is the only fallback.
-- **Incremental vs full-file**: stream with `file.streamURL` (service worker, range requests). `file.blob()`/`getBlobURL()` are gone in v3 and would download the whole file first.
+---
 
-### Service worker (PWA + WebTorrent)
+## How Cloudflare Realtime TURN Enables Peer-to-Peer Piece Delivery
 
-One worker owns scope `/` and does both jobs: Workbox precaches the app shell
-and serves navigations, while a vendored copy of WebTorrent's `sw.min.js`
-answers `/webtorrent/*` range requests. It is built with
-`vite-plugin-pwa`'s `injectManifest` strategy from `apps/web/src/sw.js`.
+In a browser, WebTorrent cannot open raw TCP/UDP sockets — peers exchange BitTorrent messages over **WebRTC `RTCDataChannel`**.
 
-See [apps/web/README.md](apps/web/README.md) for the merge contract, the nginx
-`/sw.js` no-cache rules, and the WebTorrent version-bump procedure.
+STUN alone connects peers on permissive networks, but fails behind:
+- Mobile carrier CGNAT and symmetric NATs
+- Restrictive corporate/public Wi-Fi firewalls that drop unsolicited UDP
+- Chrome Android `.local` mDNS isolation when no `getUserMedia` permission is granted
 
-### Environment (.env)
+**How Tilawah v2 solves this without self-hosted `coturn` or static passwords in JS:**
 
-| Key | Purpose |
-|---|---|
-| `EDGE_PORT` | Edge nginx port (default 8084) |
-| `TRACKER_PORT` | Tracker port (default 8083) |
-| `MAGNETS_URL` | Magnet list for the legacy `seed.mjs` node type (`seed-all.mjs` reads `/data/torrents` instead) |
-| `ITQAN_API_KEY` | Itqan CMS API key for `import-itqan.mjs` (seeder only; never shipped to the web app) |
-| `TURN_REALM` | Coturn realm (turn.tilawah.cc) |
-| `TURN_USERNAME` / `TURN_PASSWORD` | Coturn credentials |
-| `TURN_EXTERNAL_IP` | DDNS hostname (turn.tilawah.cc) — resolved at coturn startup |
+1. **Runtime credential fetch**: Before constructing `new WebTorrent(...)`, both the web app (`resolveRtcConfig()` in `apps/web/src/constants/rtc-config.ts`) and the Companion extension (`resolveExtensionRtcConfig()` in `apps/extension/src/lib/rtc-config.ts`) request `GET /api/turn-credentials`.
+2. **Worker secret boundary**: `apps/web/worker/index.ts` enforces same-origin checks (plus an explicit allowlist of Tilawah Companion extension origins; Firefox `moz-extension://` requires `X-Tilawah-Client: companion`), sets `Cache-Control: no-store`, and calls Cloudflare Realtime TURN (`rtc.live.cloudflare.com`) using runtime Worker Secrets (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`).
+3. **Ephemeral ICE servers**: Cloudflare returns short-lived credentials (default `3600` s TTL, clamped `60`–`86400`) covering:
+   - Free unlimited STUN (`stun:stun.cloudflare.com:3478`, `443`)
+   - TURN relay over UDP/TCP `3478`, TLS `5349`, UDP/TLS `443`, and TCP `80` (1,000 GB/month free tier; no home IP or DDNS dependency).
+   - If the endpoint is unreachable or unconfigured, clients fall back cleanly to free public STUN servers.
+4. **Signaling & ICE negotiation**: Listeners and Companion boosters announce to `wss://tracker.tilawah.cc` (plus public fallback trackers) to exchange WebRTC SDP offers/answers and ICE candidates.
+5. **Direct first, TURN relay fallback**: Whenever direct UDP succeeds (STUN/mDNS), peers transfer pieces directly at zero relay cost. When NAT or firewalls block direct UDP, ICE automatically selects a Cloudflare TURN `relay` candidate.
+6. **Unified piece pool (`mixed` mode)**: Once the `RTCDataChannel` opens (direct or TURN-relayed), peers speak standard BitTorrent wire protocol (`bitfield`, `have`, `request`, `piece`) to trade the **exact same SHA-1-verified 512 KiB audio pieces** that originally arrived from BEP 19 HTTP ranges. A single torrent can pull piece 12 over HTTP and piece 13 over WebRTC simultaneously.
 
-### DDNS
+---
 
-`update-turn-dns.sh` runs every 5 min (cron), updates the Cloudflare A record for `turn.tilawah.cc`, and restarts coturn only when the IP changed.
+## Core Technologies
 
-### Deployment
+### 1. Cloudflare Workers with Static Assets
+- Configured in `apps/web/wrangler.jsonc` (`main: "./worker/index.ts"`, `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`, 10% log sampling).
+- Production runs on an originless proxied `AAAA 100::` DNS record with the `tilawah.cc/*` Worker Route — zero home-server dependency for serving the site, `.torrent` files, or API routes.
+- `apps/web/worker/index.ts` handles `GET /api/turn-credentials` and the optional `/api/fanar/*` key-injecting proxy.
+
+### 2. Modular Provider Adapters & Static P2P Index
+- `apps/web/src/services/sources/` defines pluggable adapters (`fanar`, `mp3quran`) with normalized riwaya/style/tariq metadata, Arabic orthographic deduplication, ordered failover, and per-source quality toggles.
+- `.github/workflows/sync-p2p-index.yml` runs weekly via `apps/web/scripts/sync-p2p-index.mjs` to emit:
+  - `apps/web/public/p2p-index/fanar.json`
+  - `apps/web/public/p2p-index/mp3quran.json`
+  - `apps/web/public/p2p-index/catalogue.json` (static feed consumed by Tilawah Companion v2.0.0)
+  - `apps/web/public/p2p-index/torrents/<infohash>.torrent` (BEP 19 manifests)
+
+### 3. Minimal Self-Hosted Signaling
+- `docker-compose.yml` runs **only `open-tilawa-tracker`** (`127.0.0.1:8083`, stateless WebSocket tracker, ~50 MB RAM).
+- `gun-relay` (`127.0.0.1:8765`, separate compose stack) serves optional anonymous QR-paired sync circles.
+- `cloudflared-tilawah` exposes only `tracker.tilawah.cc` and `gun.tilawah.cc` with `enableWebsockets: true`.
+
+### 4. Tilawah Companion Booster (`apps/extension`, v2.0.0)
+- Optional opt-in browser add-on for **Chrome**, **Edge**, and **Firefox** — no desktop BitTorrent client and no self-hosted seeder node required.
+- **Follow mode is the default** (caches what you listen to on `tilawah.cc` under your chosen reciter/disk cap, rotating the oldest). **Follow mode works on Firefox too** via a minimal `https://tilawah.cc/*`-only message relay content script (MV2 only; Chrome/Edge MV3 ship zero content scripts).
+- Reduced host permissions: only `https://tilawah.cc/*` (`console.tilawah.cc` removed).
+- Stores verified 512 KiB pieces in **OPFS**, reads `https://tilawah.cc/p2p-index/catalogue.json`, uses the BEP 19 CORS header sanitizer, and fetches ephemeral Cloudflare Realtime TURN credentials.
+- Multi-store publishing guide: [apps/extension/store/DEPLOY-GUIDE.md](apps/extension/store/DEPLOY-GUIDE.md).
+
+---
+
+## Repository Layout
+
+```text
+apps/
+  web/         React 19 + Vite SPA, Workbox/WebTorrent SW, Cloudflare Worker (`worker/index.ts`)
+  extension/   Tilawah Companion v2.0.0 P2P booster (WXT: Chrome/Edge MV3 + Firefox MV2)
+  tracker/     Stateless WebSocket BitTorrent tracker (`bittorrent-tracker`)
+docs/          Architecture, streaming, infrastructure, and release docs
+```
+
+---
+
+## Development & Verification (Node 22)
 
 ```bash
-cp .env.example .env   # fill in TURN creds
-docker compose up -d --build
-docker compose -f docker-compose.turn.yml up -d
+# Web app
+cd apps/web
+npm ci --ignore-scripts
+npm test
+npm run type-check
+SITE_URL=https://tilawah.cc npm run build
+
+# Browser extension booster
+cd apps/extension
+npm ci
+npm run compile
+npm test
+npm run build
+npm run build:firefox
+npm run audit
+npm run zip
+npm run zip:firefox
+
+# Minimal self-hosted tracker
+docker compose up -d tracker
 ```
 
-Endpoints (local): Edge `http://127.0.0.1:8084/`, Tracker stats `http://127.0.0.1:8084/stats`, Health `http://127.0.0.1:8084/health`.
+### Cloudflare Worker Secrets (runtime, never in git)
+Set in **Workers & Pages → `open-tilawa` → Settings → Variables and Secrets** as **Secrets**:
+- `TURN_KEY_ID` — Cloudflare Realtime TURN key ID
+- `TURN_KEY_API_TOKEN` — Cloudflare Realtime TURN API token
+- *(Optional plain var)* `TURN_CREDENTIAL_TTL` — seconds (default `3600`, clamped `60`–`86400`)
+- *(Optional secret)* `FANAR_API_KEY` — only if Fanar requires API key auth
 
-Versioning, tags and the order to deploy in: [docs/RELEASING.md](docs/RELEASING.md).
+---
 
-### Related repos
+## Further Documentation
 
-- `adelpro/open-quran` — frontend/app repo (external for now)
-- `adelpro/open-quran-tracker` — original tracker + seeder (kept as-is)
-
-## Current state (October 2026)
-
-- **Reciter roster** comes from the admin catalogue only; publication is a flag
-  on the row, so curation needs no deploy. Ten reciters are published.
-- **Riwaya** is data (`Hafs`, `Warsh`, `Qalon`, `unknown`), never a default.
-- **Fallback** is a BEP19 web seed on our own origin (`/media/`), added after 8 s
-  with zero peers. It seeds back to peers and never replaces the `<audio>` source.
-- **Importing a source** is a one-off seeder job (`import-itqan.mjs`) that
-  downloads, verifies and seeds the release; the browser never talks to the
-  source host.
-- Historical phases 1–5 (2019–2025 experiments with `streamTo()`, offline
-  downloads, `ws=` mirrors) are superseded by the flow in
-  [docs/STREAMING.md](docs/STREAMING.md).
-
-## Deploying New Nodes
-
-### Seeder Node (Docker)
-
-Run on any Ubuntu/Debian server, as root — the script writes `/opt` and may
-install Docker, and a piped script cannot elevate itself.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/adelpro/open-tilawa/main/deploy-node.sh | sudo bash -s -- --type seeder --port 8085 --admin-user admin --admin-pass YOUR_PASSWORD
-```
-
-Add a disk cap (recommended on a shared host) and follow image releases:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/adelpro/open-tilawa/main/deploy-node.sh \
-  | sudo bash -s -- --type seeder --disk 500 --upload-kbps 20000 --watchtower
-```
-
-`--upnp` is opt-in and off by default. It tries to map **6881/tcp and 6881/udp**
-on the router with miniupnpc; it never maps the admin port. If the router has no
-UPnP IGD, the script falls back to the manual forward instruction.
-
-
-Without `--disk` the node reports its free space and accepts anything that fits;
-with it, the node refuses a magnet whose length would cross the cap. The script
-refuses a cap larger than the disk it is installing onto, refuses to start when
-its admin or peer port is already published (naming the container that holds it)
-— one node per host — and polls `/health` for 30 s before it reports success.
-The generated compose publishes the admin port and the peer port `6881`
-(TCP+UDP) and keeps `/data/torrents` and `/data/downloads` on separate host
-volumes, so a recreate or a Watchtower update never discards downloaded audio.
-
-Open **only** `6881/tcp` and `6881/udp`; never `8085`, which answers the admin
-credentials and can add and delete torrents.
-
-Then add to console:
-1. Go to https://console.tilawah.cc
-2. Navigate to **Seeders** → **Add Seeder**
-3. Name: server hostname
-4. URL: the one the installer prints — prefer the Tailscale MagicDNS name
-   (`http://node.tailnet.ts.net:8085`) over an IP, because it survives a new DHCP
-   lease and a new ISP address. The console reaches the admin port over the
-   tailnet or the LAN.
-5. Leave *Add the catalogue to this node* ticked to queue every reciter the node
-   is missing as soon as it is registered
-
-The node's version, build SHA, disk, quota and headroom appear on the seeders
-screen after the first probe. **Unlink** removes the node from the console only;
-the node keeps seeding.
-
-### TURN Server (Native)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/adelpro/open-tilawa/main/deploy-node.sh | sudo bash -s -- --type turn --turn-realm turn.tilawah.cc --turn-user opentilawa --turn-pass YOUR_PASSWORD
-```
-
-A TURN server must be public: unlike a seeder it cannot live behind a tailnet.
-Open `3478/udp`, `3478/tcp`, `5349/tcp` and `49160:49200/udp`; the relay range
-matches the `min-port`/`max-port` the script writes.
-
-Then add to console:
-1. Go to https://console.tilawah.cc
-2. Navigate to **TURN Servers** → **Add TURN Server**
-3. Name: `hostname-turn`
-4. URL: `turn:<server-ip>:3478`
-
-### Environment Variables
-
-| Variable | Default | Description |
-|---|---|---|
-| TYPE | seeder | Node type: seeder or turn |
-| PORT | 8085 | Seeder admin port |
-| ADMIN_USER | admin | Seeder admin username |
-| ADMIN_PASS | change-me-in-prod | Seeder admin password |
-| DISK_GB (`--disk`) | unlimited | Cap on what the node holds, in gigabytes |
-| UPLOAD_KBPS / DOWNLOAD_KBPS | 0 (unlimited) | Bandwidth caps for the seeding client |
-| ADMIN_UI | 1 | `0` keeps the admin API and hides the browsable page |
-| PEER_PORT (`--peer-port`) | 6881 | Inbound peer port, published TCP+UDP |
-| WATCHTOWER (`--watchtower`) | 0 | `1` adds a label-scoped Watchtower to follow image releases |
-| TURN_REALM | turn.tilawah.cc | TURN realm |
-| TURN_USER | opentilawa | TURN username |
-| TURN_PASS | (auto-generated) | TURN password |
+- [docs/TILAWAH_NEXT_P2P_ADAPTERS.md](docs/TILAWAH_NEXT_P2P_ADAPTERS.md) — full v2 technical & adapter reference
+- [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) — production deployment & signaling map
+- [docs/how-it-works/05-public-names.md](docs/how-it-works/05-public-names.md) — DNS & public endpoint layout
+- [apps/web/README.md](apps/web/README.md) — Service Worker & streaming internals
+- [apps/extension/store/DEPLOY-GUIDE.md](apps/extension/store/DEPLOY-GUIDE.md) — Chrome, Edge & Firefox store deployment guide
