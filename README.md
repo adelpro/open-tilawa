@@ -1,5 +1,9 @@
 # Open Tilawa (Tilawah v2.0.0)
 
+<p align="center">
+  <img src="apps/web/public/images/icon.png" alt="Tilawah" width="320">
+</p>
+
 Privacy-first, ad-free Qur'an recitation player powered by **BEP 19 HTTP WebSeeds**, **WebRTC peer-to-peer piece sharing**, **Cloudflare Workers with Static Assets**, and **Cloudflare Realtime TURN** — with no central media storage server, no database, and no account required.
 
 ---
@@ -22,7 +26,7 @@ Browser (React/Vite SPA + merged Workbox/WebTorrent Service Worker)
                                          (direct STUN/mDNS, or Cloudflare TURN relay)
 ```
 
-Self-hosted infrastructure is reduced to two stateless/lightweight containers: **`open-tilawa-tracker`** (`127.0.0.1:8083`) and **`gun-relay`** (`127.0.0.1:8765`), exposed through `cloudflared-tilawah`. All v1 services (`admin-api`, `admin-web`, `admin-edge`, `backup-bridge`, `seeder`, `nginx` edge, `/media/`, and self-hosted `coturn` + DDNS cron) are retired.
+Self-hosted infrastructure is two small signaling services: **`open-tilawa-tracker`** (`127.0.0.1:8083`, the only service in `docker-compose.yml`) and **`gun-relay`** (`127.0.0.1:8765`, a separate compose stack, not in this repo), both exposed through `cloudflared-tilawah`. All v1 services (`admin-api`, `admin-web`, `admin-edge`, `backup-bridge`, `seeder`, `nginx` edge, `/media/`, and self-hosted `coturn` + DDNS cron) are retired.
 
 ---
 
@@ -37,7 +41,7 @@ Each reciter release is described by a small `.torrent` file (typically ~30–65
 Step-by-step playback and seeking flow:
 
 1. **Lazy torrent open (`{ deselect: true }`)**: `apps/web/src/utils/torrent-session.ts` adds the `.torrent` with `deselect: true`, so unselected surahs are never downloaded in the background.
-2. **Same-origin Service Worker stream URL**: `apps/web/src/components/audio-engine.tsx` sets `<audio src>` to `file.streamURL` (`/webtorrent/<infohash>/<folder>/<surah>.mp3`). The `<audio>` element never points directly at a remote MP3 during normal P2P playback.
+2. **Same-origin Service Worker stream URL**: `apps/web/src/components/audio-engine.tsx` sets `<audio src>` to `file.streamURL` (`/webtorrent/<infohash>/<folder>/<surah>.mp3`). The `<audio>` element never points directly at a remote MP3 during normal P2P playback; when no Service Worker controller exists (or after a media error) the player falls back to the direct BEP 19 web-seed URL (`choosePlaybackSource()` in `apps/web/src/utils/webseed.ts`).
 3. **Browser HTTP `Range` request**: On initial play or any seek, `<audio>` emits `Range: bytes=start-end` against `/webtorrent/...`.
 4. **Service Worker bridge**: The merged Workbox + WebTorrent Service Worker (`apps/web/src/sw.js`) intercepts `/webtorrent/*` and relays the request headers and byte range over a `MessageChannel` to the WebTorrent instance in the page.
 5. **Byte offset → 512 KiB piece indices**: WebTorrent maps `[start, end]` into the exact 512 KiB piece indices covering those bytes (skipping already-cached/downloaded pieces).
@@ -136,6 +140,9 @@ npm run zip:firefox
 docker compose up -d tracker
 ```
 
+The tracker image runs `bittorrent-tracker --http --ws --port 8083 --host 0.0.0.0 --stats --interval 45000`.
+The 45 s announce interval is deliberate (Cloudflare closes an idle WebSocket at ~125 s and the tracker drops a peer when its socket closes); the compose `PORT` env is inert because the Dockerfile `CMD` pins `--port 8083` — edit the Dockerfile to change it.
+
 ### Cloudflare Worker Secrets (runtime, never in git)
 Set in **Workers & Pages → `open-tilawa` → Settings → Variables and Secrets** as **Secrets**:
 - `TURN_KEY_ID` — Cloudflare Realtime TURN key ID
@@ -147,8 +154,17 @@ Set in **Workers & Pages → `open-tilawa` → Settings → Variables and Secret
 
 ## Further Documentation
 
-- [docs/TILAWAH_NEXT_P2P_ADAPTERS.md](docs/TILAWAH_NEXT_P2P_ADAPTERS.md) — full v2 technical & adapter reference
-- [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) — production deployment & signaling map
-- [docs/how-it-works/05-public-names.md](docs/how-it-works/05-public-names.md) — DNS & public endpoint layout
-- [apps/web/README.md](apps/web/README.md) — Service Worker & streaming internals
+Start at [docs/README.md](docs/README.md) — the index of current documentation.
+
+- [docs/architecture/overview.md](docs/architecture/overview.md) — what runs where (Worker, index, tracker, Gun, TURN, providers)
+- [docs/architecture/streaming.md](docs/architecture/streaming.md) — streaming, web seeds, Service Worker, TURN, failover
+- [docs/architecture/adapters-and-index.md](docs/architecture/adapters-and-index.md) — provider adapters, P2P index sync, env vars, verification
+- [docs/architecture/follow-along.md](docs/architecture/follow-along.md) — word-timings status and known gaps
+- [docs/extension.md](docs/extension.md) — Tilawah Companion v2 (modes, architecture, permissions, privacy)
+- [docs/operations/infrastructure.md](docs/operations/infrastructure.md) — production deployment, secrets & signaling map
+- [docs/operations/releasing.md](docs/operations/releasing.md) — release steps, cache purge, post-deploy verification
+- [apps/web/README.md](apps/web/README.md) — app-local guide to the SPA/Worker, Service Worker & player
+- [apps/extension/README.md](apps/extension/README.md) — extension build, tests, invariants
 - [apps/extension/store/DEPLOY-GUIDE.md](apps/extension/store/DEPLOY-GUIDE.md) — Chrome, Edge & Firefox store deployment guide
+
+Retired v1 documentation is archived in [docs/archive/v1/](docs/archive/v1/README.md).

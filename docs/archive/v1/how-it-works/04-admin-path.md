@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # What the console can touch
 
 ![What the console can touch](04-admin-path.png)
@@ -19,4 +22,4 @@ placement and inventory data cached for it disappear, and the node keeps its
 files and keeps seeding. Removing data is a separate, per-torrent action on the
 node.
 
-Details: [INFRASTRUCTURE.md](../INFRASTRUCTURE.md) §5.
+Details: [INFRASTRUCTURE.md](../../../operations/infrastructure.md) §5.

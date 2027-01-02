@@ -23,4 +23,4 @@ public nodes (`open-tilawa-<env>-view-counts`, `-favorite-counts`), readable and
 writable by anyone. They are outside the keypair on purpose, so they survive an
 account and never leak into a user's private list.
 
-Pairing, recall and the as-built details: [GUN_MULTI_DEVICE_SYNC.md](../GUN_MULTI_DEVICE_SYNC.md).
+Pairing, recall and the as-built details: [GUN_MULTI_DEVICE_SYNC.md](GUN_MULTI_DEVICE_SYNC.md).

@@ -5,18 +5,21 @@
 
 ## Long description
 
-Tilawah Companion keeps a copy of the Qur'an recitations you choose on your own computer, and
-shares them with people listening at tilawah.cc.
+Tilawah Companion keeps a copy of the Qur'an recitations you choose or follow on your own computer,
+and shares them with people listening at tilawah.cc.
 
-Tilawah streams every recitation from upstream audio CDNs via BEP 19 HTTP WebSeeds and from other listeners' browsers. This extension acts as an opt-in P2P booster: it caches recitations you pick inside your browser (OPFS), stays connected while your browser is open, and shares verified audio pieces over WebRTC (with short-lived Cloudflare Realtime TURN relay support for mobile/strict-NAT peers) to relieve upstream CDNs and speed up playback.
+Tilawah streams every recitation from upstream audio CDNs via BEP 19 HTTP WebSeeds and from other listeners' browsers. This extension acts as an opt-in P2P booster: it caches recitations inside your browser (OPFS), stays connected while your browser is open, and shares verified audio pieces over WebRTC (with short-lived Cloudflare Realtime TURN relay support for mobile/strict-NAT peers) to relieve upstream CDNs and speed up playback.
+
+**Three modes, you choose.** Follow is the default: it keeps what you play on tilawah.cc, newest first, rotating the oldest under a cap you set (two reciters by default). Manual keeps only the reciters you tick. Mixed keeps your own picks untouched beside a rotating follow list. Reciters you picked yourself are never removed, and neither is the recitation playing right now.
 
 **What it asks of you, and what it never asks.** Disk space and a share of your upload, both capped
-by you: how many reciters to keep (two by default), the upload rate (1 Mbps by default), and the
-hours it may run. Nothing is chosen for you — the roster is shown, nothing is pre-ticked, and a new
-reciter is a notification, not a download.
+by you: how many reciters to keep, the disk budget (6 GB by default), the upload rate (1 Mbps by
+default), and the hours it may run. It pauses on battery and metered connections unless you turn
+that off. A new reciter in the catalogue is a notification, never a download.
 
 **What it does not do.** No account. No persistent identifier. No analytics. It does not read your
-pages, your tabs, or your history; it has no content script and no permission to do so. Like every
+pages, your tabs, or your history; Chrome and Edge ship no content script at all, and Firefox
+includes only a minimal `https://tilawah.cc/*` message relay so Follow mode works there. Like every
 torrent client it joins with a random per-session protocol peer id, which names nobody and changes
 each run, and the torrent's announce list includes public trackers beside Tilawa's. Removing a reciter
 deletes its copy from your disk. Uninstalling deletes everything.
@@ -44,4 +47,4 @@ To hold recitations the user selects and seed them to Tilawa listeners over WebR
 
 Three holding modes, a disk limit you set, and a meter showing what's held.
 
-No remote code — the WebTorrent bundle is shipped inside the extension. No `tabs`, no `history`, no `<all_urls>`. Chrome and Edge MV3 ship zero content scripts; Firefox MV2 includes one minimal `https://tilawah.cc/*`-only message relay so Follow mode works there without `externally_connectable`.
+No remote code — the WebTorrent bundle is shipped inside the extension. No `tabs`, no `history`, no `<all_urls>`. Chrome and Edge MV3 ship zero content scripts; Firefox MV2 includes one minimal `https://tilawah.cc/*`-only message relay so Follow mode works there without `externally_connectable` (it reads no page content).

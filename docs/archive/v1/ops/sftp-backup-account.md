@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # Dedicated SFTP account for console backups
 
 The console's Sources screen should not use `adelpro`'s personal key. This runbook

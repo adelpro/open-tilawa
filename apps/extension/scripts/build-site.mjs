@@ -1,5 +1,5 @@
 /**
- * The Pages copies of privacy and terms, rendered from `src/ui/legal.ts`.
+ * The Pages copies of privacy and terms, rendered from `src/lib/legal.ts`.
  *
  * One source, two renderings: the About screen inside the extension and these
  * files for the store listings. Run by `npm run site` and by the Pages workflow
@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { LEGAL_UPDATED, PRIVACY, TERMS, type Legal } from '../src/ui/legal.ts';
+import { LEGAL_UPDATED, PRIVACY, TERMS } from '../src/lib/legal.ts';
 
 const OUT = join(process.cwd(), 'site');
 
@@ -31,7 +31,7 @@ ${part.body.map((line) => `        <p>${escape(line)}</p>`).join('\n')}`,
         }: <a href="mailto:contact@tilawah.cc">contact@tilawah.cc</a></p>
       </section>`;
 
-const page = (legal: Legal, title: { ar: string; en: string }) => `<!doctype html>
+const page = (legal, title) => `<!doctype html>
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
@@ -52,4 +52,4 @@ ${section(legal.en, 'en', 'ltr')}
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'privacy.html'), page(PRIVACY, { ar: 'الخصوصية', en: 'Privacy' }));
 writeFileSync(join(OUT, 'terms.html'), page(TERMS, { ar: 'الشروط', en: 'Terms' }));
-console.log('site: wrote privacy.html and terms.html from src/ui/legal.ts');
+console.log('site: wrote privacy.html and terms.html from src/lib/legal.ts');

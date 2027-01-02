@@ -1,141 +1,198 @@
-# Tilawah v2.0.0 — Technical & Architectural Reference
+# Provider adapters and the static P2P index
 
-This document is the technical reference for **Tilawah v2.0.0** (branch `tilawah-next`, merging into `main` for `tilawah.cc`). It covers the Cloudflare Workers architecture, piece-by-piece **BEP 19 HTTP Range** streaming, **Cloudflare Realtime TURN** peer delivery, modular provider adapters, static P2P index syncing, and the **Tilawah Companion v2.0.0** browser booster.
+The web app has no database-backed catalogue. Reciter rows come live from two
+provider APIs; the static `/p2p-index/` directory (built weekly and committed)
+supplies BEP 19 `.torrent` descriptors, the extension catalogue, and the
+deployed-site check.
 
----
+## Adapter registry
 
-## 1. Overview & Versioning
+`apps/web/src/services/sources/` is the single source of truth for providers.
 
-Tilawah v2 retires the v1 self-hosted backend stack (admin dashboard/API, SQLite catalogue, backup bridge, Node seeder, `/media/` audio mirror, nginx edge, and self-hosted `coturn` + DDNS cron). Audio streams directly from upstream CORS-enabled Quran audio CDNs using **WebTorrent + BEP 19 HTTP WebSeeds**, blended with **WebRTC peer-to-peer piece sharing** coordinated by a stateless WebSocket tracker and **Cloudflare Realtime TURN**.
+- `ALL_SOURCE_IDS = ['fanar', 'mp3quran']` and `ADAPTER_REGISTRY` in
+  `services/sources/index.ts`.
+- `ReciterSourceAdapter` (`services/sources/types.ts`) implements
+  `listReciters`, optional `listQualities`, optional `listSyncTargets`, optional
+  `loadSurahTimings`.
+- Enabled providers come from `VITE_RECITER_SOURCES` (default: both). The build
+  passes `fanar,mp3quran`.
+- `MAX_RECITERS_PER_ADAPTER = 10` in `types.ts` caps both runtime lists and the
+  sync script.
+- How to add/remove a provider: `services/sources/README.md`.
 
-| Package | File | Version | Role |
-|---|---|---|---|
-| Root `open-tilawa` | `package.json` | `2.0.0` | Repo release coordinate |
-| `apps/web` | `apps/web/package.json` | `2.0.0` | Cloudflare Workers SPA + Worker API (`worker/index.ts`) |
-| `apps/extension` | `apps/extension/package.json` | `2.0.0` | Opt-in browser P2P booster (Chrome/Edge MV3, Firefox MV2) |
-| `apps/tracker` | `apps/tracker/Dockerfile` | stateless | WebSocket BitTorrent tracker (`wss://tracker.tilawah.cc`) |
+### Normalisation and dedupe
 
----
+Helpers in `services/sources/types.ts:91-141`:
 
-## 2. Architecture (v2.0.0)
+- `stripArabic` — NFKD, drops harakat/tatweel, folds `أإآٱ→ا`, `ة→ه`, `ى→ي`.
+- `normalizeRiwaya` — `Hafs`, `Warsh`, `Qalon`, or the stripped text.
+- `normalizeStyle` — `murattal`, `mujawwad`, `muallim`, `archival`, `unknown`.
+- `normalizeTariq` — joined tokens (`shatibiyyah`, `tayyibah`, `qasr`, …) or a
+  short ASCII code, else `null`.
 
-```text
-Browser (React/Vite SPA + merged Workbox/WebTorrent SW)
-  ├── App shell, prerendered HTML & /p2p-index/ ◄── Cloudflare Workers with Static Assets (tilawah.cc)
-  ├── Metadata & dynamic qualities              ◄── Fanar API (api.cms.itqan.dev)
-  │                                             ◄── MP3Quran v4 (api.mp3quran.net/v4)
-  ├── Ephemeral TURN credentials                ◄── GET /api/turn-credentials (Worker → Cloudflare Realtime TURN)
-  ├── WebRTC SDP signaling                      ◄── wss://tracker.tilawah.cc (~50 MB RAM)
-  │                                                 + public fallback trackers
-  ├── Sync circle relay (optional)              ◄── wss://gun.tilawah.cc/gun
-  └── Audio pieces (512 KiB, SHA-1 verified)
-        ├── BEP 19 HTTP Range (206)             ◄── Fanar R2 (storage.cms.itqan.dev)
-        │                                       ◄── MP3Quran CDN (cdn.mp3quran.net)
-        └── WebRTC RTCDataChannel               ◄── Other listeners + Tilawah Companion v2.0.0 booster
-                                                    (direct STUN/mDNS, or Cloudflare TURN relay)
-```
+`sources/index.ts:27-78` dedupes by stripped name (honorifics removed, `عبد `
+folded) + riwaya + style. In `merge` mode a later copy from a *different*
+provider becomes an `alternates` entry on the winner; same-provider distinct
+rows are kept. Rows sort by Arabic collator. The mode (`all` / `primary` /
+`merge`), provider priority and per-provider quality toggles live in
+`utils/source-preferences.ts` (stored in `localStorage`).
 
----
+## Fanar adapter
 
-## 3. Piece-by-Piece Audio Loading (BEP 19 + HTTP Byte Ranges)
+`apps/web/src/services/sources/fanar/`
 
-Every published reciter has a compact BEP 19 `.torrent` file in `apps/web/public/p2p-index/torrents/<infohash>.torrent` built by `apps/web/scripts/build-webseed-torrent.mjs`:
+- Base API: `https://api.cms.itqan.dev` (`VITE_FANAR_API_URL` overrides; can be
+  set to `/api/fanar` to use the Worker proxy).
+- Static index: `/p2p-index/fanar.json`, keyed `<recitationId>:<qualitySlug>`
+  (or `<recitationId>` for the default quality).
+- `listFanarReciters()` fetches `/recitations/?page_size=200`
+  (`Accept-Language: ar`) and the static index in parallel; throws on non-OK.
+- Per recitation: name = `reciter.name || name`; riwaya normalised from
+  `riwayah.name`; `complet = surahs_count >= 114`; one quality selected
+  (preferred quality slug, else default-first); torrent descriptor comes from the
+  native `quality.torrent` fields (`infohash`, `torrent_url`, `web_seed_url`,
+  `trackers`, `magnet`) with the index entry as fallback; rows without
+  `torrentUrl || magnet` are skipped.
+- IDs: `1_000_000 + id * 100 + qualityIndex`; slug `fanar-<id>-<slug>` (or
+  `fanar-<id>` for the first quality); `sourceRef = "<id>:<qualitySlug>"`.
+- `followAlong` metadata is set when `timing_level === 'word'` (see
+  [follow-along.md](follow-along.md)).
+- `sync.ts`: default quality only; reads `/recitations/?page_size=200` (adding
+  `X-API-Key` from `process.env.FANAR_API_KEY` when the sync runs in CI) then
+  `/recitations/<id>/?page_size=1000`; requires all tracks share one folder
+  prefix; index key = `String(recitation.id)`.
+- `timings.ts`: currently returns `null` (no client timing source wired).
 
-- **`piece length`**: **512 KiB** (`524_288` bytes).
-- **`pieces`**: SHA-1 digests for every 512 KiB piece across all surah MP3s.
-- **`url-list` (BEP 19)**: upstream CDN directory prefix (Fanar R2 or MP3Quran CDN).
-- **`announce-list`**: `wss://tracker.tilawah.cc` plus public fallback WebSocket trackers.
+## MP3Quran v4 adapter
 
-### Exact streaming & seeking sequence
+`apps/web/src/services/sources/mp3quran/`
 
-1. **No background over-fetching**: `src/utils/torrent-session.ts` opens the torrent with `{ deselect: true }`. Only the active surah is selected.
-2. **Same-origin streaming URL**: `<audio src>` points at `file.streamURL` (`/webtorrent/<infohash>/<folder>/<surah>.mp3`).
-3. **Browser byte-range requests**: Playing or seeking makes `<audio>` send `Range: bytes=start-end` to `/webtorrent/...`.
-4. **Merged Service Worker relay**: `apps/web/src/sw.js` imports WebTorrent's SW handler first so `/webtorrent/*` requests relay over a `MessageChannel` to WebTorrent in the page (while `/api/` is excluded from Workbox's `StaleWhileRevalidate` runtime cache).
-5. **Offset-to-piece translation**: WebTorrent calculates which 512 KiB piece indices contain `[start, end]`.
-6. **BEP 19 HTTP Range (`WebConn`)**: For missing pieces, WebTorrent sends `Range: bytes=...` straight to the upstream CDN's `url-list`.
-   - **CORS preflight header sanitizer**: Strict R2/S3 CDNs (e.g., `storage.cms.itqan.dev`) only allow `range` in `Access-Control-Allow-Headers` and reject WebTorrent's Node-only `Cache-Control` and `user-agent` headers with HTTP `403`. `installWebSeedFetchSanitizer()` (`apps/web/src/utils/webseed.ts` and `apps/extension/src/lib/webseed-sanitizer.ts`) wraps `fetch` before `webtorrent.min.js` loads to strip those two headers only on `range` requests — keeping `public/webtorrent.min.js` unmodified.
-7. **Verification, playback & bitfield sharing**: The CDN answers `206 Partial Content`. WebTorrent validates the SHA-1 hash of each 512 KiB piece, streams the requested byte slice back to `<audio>` as `206 Partial Content` (starting playback on the first piece and seeking immediately to any offset), and advertises the piece in its BitTorrent `bitfield` for peer sharing.
+- API: `https://api.mp3quran.net/v4` (`VITE_MP3QURAN_API_URL`), CDN base
+  `https://cdn.mp3quran.net/audio`, index `/p2p-index/mp3quran.json`.
+- `listMp3QuranReciters()` pages `/recitations?limit=200` following
+  `links.next` (up to 10 pages) while loading the index in parallel.
+- Per recitation: requires `code`; descriptor from native `torrent` → index entry
+  → derived CDN web seed (`${CDN}/${reciterCode}/`); requires `torrentUrl ||
+  magnet`. Name/nameEn; riwaya from `riwayahs[0]`, style from `style`, tariq
+  from `tariq || wajh`; `complet = coverage.complete`; suras from
+  `coverage.surahs` (1–114) else the index.
+- IDs: `2_000_000 + id`; slug `mp3q-<slug(code)>`; `sourceRef = code`;
+  `followAlong: null`.
+- `sync.ts`: `code` is split as `reciterCode/riwayaDir`; files are
+  `001.mp3…` from `coverage.surahs`; URLs `${CDN}/${reciterCode}/${riwayaDir}/
+  <nnn>.mp3`; index key = full `code`.
+- `timings.ts`: currently returns `null`.
 
----
+## The static P2P index
 
-## 4. Peer-to-Peer Piece Delivery via Cloudflare Realtime TURN
+`apps/web/scripts/sync-p2p-index.mjs` (run by
+`.github/workflows/sync-p2p-index.yml`, Sundays 03:00 UTC and
+`workflow_dispatch`, Node 22, commits changed files to the repo):
 
-Browser WebTorrent peers communicate exclusively over **WebRTC `RTCDataChannel`**. While STUN handles direct NAT traversal on permissive home/desktop networks, direct UDP frequently fails on:
-- Mobile carrier CGNAT and symmetric NATs
-- Restrictive Wi-Fi firewalls
-- Chrome Android `.local` mDNS isolation for data-channel-only sessions
+1. For each provider calls `adapter.listSyncTargets({ maxReciters })`.
+   Entries whose `version` is unchanged and whose `.torrent` still exists are
+   kept as-is.
+2. Otherwise it streams every track, SHA-1-hashes 512 KiB pieces
+   (`DEFAULT_PIECE_LENGTH = 524288`) and writes a BEP 19 multi-file torrent
+   with `scripts/build-webseed-torrent.mjs`: `info.files`, `piece length`,
+   `pieces`, `announce`/`announce-list`, `url-list` (the CDN base), plus
+   `comment`.
+3. Emits into `apps/web/public/p2p-index/`:
+   - `<provider>.json` — index key → `{ infoHash, torrentUrl: "/p2p-index/
+     torrents/<hash>.torrent", webSeedUrl, trackers, surahs, sizeBytes }`
+   - `torrents/<infohash>.torrent`
+   - `catalogue.json` — unified roster consumed by Tilawah Companion and
+     `scripts/check-deployed.mjs` (built from adapters in `mode: 'all'`,
+     filtered to referenced torrents). It is **not** read by the web app itself.
+   - stale provider JSON and orphaned `.torrent` files are deleted.
 
-Tilawah v2 replaces the retired self-hosted `coturn` container and DDNS cron with **Cloudflare Realtime TURN**:
+Current committed index has 19 entries (9 Fanar + 10 MP3Quran); a full run
+depends on network access to both APIs. `.github/workflows/sync-p2p-index.yml`
+uses the `FANAR_API_KEY` secret and the `VITE_FANAR_API_URL` /
+`VITE_MP3QURAN_API_URL` repo variables when set.
 
-1. **Same-origin + extension-allowlisted credential endpoint (`GET /api/turn-credentials`)**:
-   - Implemented in `apps/web/worker/index.ts`.
-   - Validates `Origin` / `Sec-Fetch-Site` for `tilawah.cc`, allowlists Tilawah Companion Chrome/Edge extension IDs, and allows `moz-extension://` only when `X-Tilawah-Client: companion` is sent.
-   - Always emits `Cache-Control: no-store` and never returns `Access-Control-Allow-Origin: *`.
-   - Calls `https://rtc.live.cloudflare.com/v1/turn/keys/${TURN_KEY_ID}/credentials/generate-ice-servers` using runtime Worker Secrets (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) and returns short-lived ICE servers (default `3600` s TTL, clamped `60`–`86400`).
-   - Returns `200 { iceServers: [] }` when unconfigured so clients fall back quietly to public STUN.
-2. **Client ICE resolution**:
-   - Web: `resolveRtcConfig()` in `apps/web/src/constants/rtc-config.ts` runs in parallel with `whenWorkerReady()` before `new WebTorrent(...)`.
-   - Extension: `resolveExtensionRtcConfig()` in `apps/extension/src/lib/rtc-config.ts` runs inside `local-engine.ts` before `createEngine(...)`.
-   - Returned servers include `stun.cloudflare.com` (free/unlimited) and `turn.cloudflare.com` on UDP/TCP `3478`, TLS `5349`, UDP/TLS `443`, and TCP `80` (1,000 GB/month free tier).
-3. **ICE selection & piece exchange**:
-   - Signaling happens over `wss://tracker.tilawah.cc` (plus public fallback trackers).
-   - Direct UDP (STUN/mDNS) is tried first at zero relay cost. If blocked, ICE seamlessly falls back to a Cloudflare TURN `relay` candidate.
-   - Once the `RTCDataChannel` connects, peers trade standard BitTorrent `bitfield`, `have`, `request`, and `piece` messages containing the exact same SHA-1-verified 512 KiB audio pieces fetched via BEP 19 HTTP ranges (`mixed` mode).
+Trackers embedded in generated `.torrent`s: `wss://tracker.tilawah.cc` plus
+public WebSocket trackers (`build-webseed-torrent.mjs`). The same list is in
+`src/constants/trackers-list.ts`.
 
----
+### Running the sync manually
 
-## 5. Modular Provider Adapters & Static P2P Index
+The workflow runs automatically **weekly** (Sundays `03:00 UTC`, `cron: '0 3 * * 0'`) at **`10` reciters per provider** (`max_per_provider` default `'10'`). Trigger it on demand in any of three ways:
 
-- Adapters live under `apps/web/src/services/sources/` (`fanar`, `mp3quran`).
-- Features normalized riwaya/style/tariq fields, Arabic orthographic deduplication, ordered provider failover, and per-source quality selection.
-- `.github/workflows/sync-p2p-index.yml` runs `apps/web/scripts/sync-p2p-index.mjs` weekly to emit:
-  - `apps/web/public/p2p-index/fanar.json` — Fanar key → `{ infoHash, torrentUrl, webSeedUrl, trackers, surahs, sizeBytes }`
-  - `apps/web/public/p2p-index/mp3quran.json` — MP3Quran key → same shape
-  - `apps/web/public/p2p-index/catalogue.json` — unified static roster consumed by Tilawah Companion v2.0.0 and `scripts/check-deployed.mjs`
-  - `apps/web/public/p2p-index/torrents/<infohash>.torrent` — BEP 19 `.torrent` manifests
+1. **GitHub Actions UI:** **Actions → Sync BEP 19 P2P Index → Run workflow** (branch `main`, optional `max_per_provider`, default `10`).
+2. **GitHub CLI:**
+   ```bash
+   gh workflow run sync-p2p-index.yml --ref main -f max_per_provider=10
+   ```
+3. **Locally (Node 22+):**
+   ```bash
+   cd apps/web
+   # Preview without hashing/writing:
+   node --experimental-strip-types --import ./test/alias-register.mjs \
+     scripts/sync-p2p-index.mjs --max-per-provider 10 --out public/p2p-index --dry-run
+   # Full sync (FANAR_API_KEY is optional):
+   node --experimental-strip-types --import ./test/alias-register.mjs \
+     scripts/sync-p2p-index.mjs --max-per-provider 10 --out public/p2p-index
+   ```
 
----
-
-## 6. Tilawah Companion v2.0.0 (Browser P2P Booster)
-
-- **Role**: Opt-in browser booster replacing v1 desktop BitTorrent clients and self-hosted Linux seeder nodes.
-- **Catalogue & torrents**: Reads `https://tilawah.cc/p2p-index/catalogue.json` and `/p2p-index/torrents/<infohash>.torrent`.
-- **Default mode**: **`follow`** — automatically caches what the user listens to on `tilawah.cc` in **OPFS** within their configured count/disk cap, rotating the oldest.
-- **Firefox Follow support**: Enabled via `apps/extension/src/entrypoints/firefox-bridge.content.ts` (`include: ['firefox']`, strictly `https://tilawah.cc/*`), relaying `window.postMessage` `tilawah:play` notices (40-hex infohash only) to the background listener. Chrome/Edge MV3 builds continue to ship zero content scripts.
-- **Reduced permissions**: Only `https://tilawah.cc/*` remains in `host_permissions` and `externally_connectable` (`console.tilawah.cc` and `staging.tilawah.cc` removed).
-- **Store deployment guide**: See [apps/extension/store/DEPLOY-GUIDE.md](../apps/extension/store/DEPLOY-GUIDE.md).
-
----
-
-## 7. Environment Variables & Cloudflare Worker Settings
+## Environment variables
 
 | Scope | Variable | Default | Purpose |
 |---|---|---|---|
-| Build-time (public) | `VITE_RECITER_SOURCES` | `fanar,mp3quran` | Enabled provider adapters |
-| Build-time (public) | `VITE_FANAR_API_URL` | `https://api.cms.itqan.dev` | Fanar API base (or `/api/fanar`) |
-| Build-time (public) | `VITE_MP3QURAN_API_URL` | `https://api.mp3quran.net/v4` | MP3Quran v4 API base |
-| Build-time (public) | `VITE_TELEMETRY_ENABLED` | `false` | Optional telemetry prompt gate |
-| Build-time (public) | `SITE_URL` | `https://tilawah.cc` | Canonical URLs & sitemap origin |
-| Worker Secret (runtime) | `TURN_KEY_ID` | *(required for TURN)* | Cloudflare Realtime TURN key ID |
-| Worker Secret (runtime) | `TURN_KEY_API_TOKEN` | *(required for TURN)* | Cloudflare Realtime TURN API token |
-| Worker var (runtime) | `TURN_CREDENTIAL_TTL` | `3600` | Ephemeral credential TTL (seconds, clamped `60`–`86400`) |
-| Worker Secret (optional) | `FANAR_API_KEY` | *(optional)* | Server-side key injection for `/api/fanar/*` |
-| Self-hosted tracker | `TRACKER_PORT` | `8083` | Loopback port for `open-tilawa-tracker` |
+| Build (public) | `VITE_RECITER_SOURCES` | all (`fanar,mp3quran` in builds) | Enabled adapters |
+| Build (public) | `VITE_FANAR_API_URL` | `https://api.cms.itqan.dev` | Fanar API base, or `/api/fanar` for the Worker proxy |
+| Build (public) | `VITE_MP3QURAN_API_URL` | `https://api.mp3quran.net/v4` | MP3Quran v4 API base |
+| Build (public) | `SITE_URL` | `https://tilawah.cc` | Canonical URLs, sitemap, prerender origin |
+| Build (public) | `VITE_TELEMETRY_ENABLED` | `false` | Optional telemetry consent gate — see note below |
+| Build (public) | `VITE_GUN_PEERS` | `wss://gun.tilawah.cc/gun` | Comma-separated Gun relay peers |
+| Worker secret | `TURN_KEY_ID` | *(needed for TURN)* | Cloudflare Realtime TURN key id |
+| Worker secret | `TURN_KEY_API_TOKEN` | *(needed for TURN)* | Cloudflare Realtime TURN API token |
+| Worker var | `TURN_CREDENTIAL_TTL` | `3600` | Credential TTL seconds, clamped `60`–`86400` |
+| Worker secret | `FANAR_API_KEY` | *(optional)* | Injected as `X-API-Key` by `/api/fanar/*` |
+| Worker var | `FANAR_API_ORIGIN` | `https://api.cms.itqan.dev` | Upstream for `/api/fanar/*` |
+| Compose | `TRACKER_PORT` | `8083` | Host loopback port mapping for the tracker (see note) |
 
-### Cloudflare Workers configuration (`apps/web/wrangler.jsonc`)
-- `main`: `./worker/index.ts`
-- `assets.directory`: `./dist`, `not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`
-- `observability.logs`: enabled at `head_sampling_rate: 0.1` (`traces.enabled: false`) to stay within free daily ingestion quota.
-- DNS: originless proxied `AAAA 100::` record for `@` (`tilawah.cc`) paired with Worker Route `tilawah.cc/*`.
+Notes:
 
----
+- **Telemetry:** the client batcher exists (`src/utils/telemetry.ts`) but
+  `VITE_TELEMETRY_URL` is set nowhere and the Worker has no ingest route, so
+  telemetry currently sends nothing. Treat `VITE_TELEMETRY_ENABLED` as a
+  dormant gate.
+- **Tracker port:** the compose file maps `127.0.0.1:${TRACKER_PORT}:8083` and
+  sets `PORT`, but the image's `CMD` pins `--port 8083`; change the Dockerfile
+  command to use another port.
+- `sync-p2p-index.yml` reads `FANAR_API_KEY` from repo secrets; the browser
+  bundle never sends a Fanar key.
 
-## 8. Verification Checklist
+## Cloudflare Worker config (`apps/web/wrangler.jsonc`)
 
-1. **Web app & Worker**: `https://tilawah.cc/` returns `200`, canonical points to `https://tilawah.cc/`, `/p2p-index/catalogue.json` returns `19+` entries.
-2. **TURN endpoint**: `GET https://tilawah.cc/api/turn-credentials` returns `200`, `Cache-Control: no-store`, and 2 Cloudflare `iceServers`; cross-origin requests return `403`.
-3. **Signaling**: `wss://tracker.tilawah.cc/` and `wss://gun.tilawah.cc/gun` complete WebSocket upgrades cleanly.
-4. **BEP 19 cold start**: Play a Fanar and an MP3Quran reciter with 0 peers — confirm `206 Partial Content` on `/webtorrent/*` and upstream CDNs, and instant seeking mid-surah.
-5. **Cross-device P2P + TURN**: Open the same reciter on PC browsers and mobile Chrome/Firefox — confirm `الأقران` increments and drops cleanly on tab close.
-6. **Extension booster**: Install `apps/extension/.output/` `2.0.0` builds, confirm `Follow` is default, confirm `audit-manifest` passes (0 content scripts in Chrome/Edge; 1 `https://tilawah.cc/*`-only relay in Firefox).
+- `name: "open-tilawa"`, `main: "./worker/index.ts"`,
+  `compatibility_date: "2027-01-01"`.
+- `assets.directory: "./dist"`, `binding: "ASSETS"`,
+  `not_found_handling: "single-page-application"`,
+  `run_worker_first: ["/api/*"]`.
+- `observability.logs` enabled with `head_sampling_rate: 0.1`,
+  `invocation_logs: true`, `traces.enabled: false`.
+- `vars.FANAR_API_ORIGIN`: `https://api.cms.itqan.dev`. Secrets
+  (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`, `FANAR_API_KEY`) are set in the
+  Cloudflare dashboard, never in git.
+
+## Verification checklist
+
+1. `https://tilawah.cc/` returns `200`; `/p2p-index/catalogue.json` returns the
+   committed entries.
+2. `GET https://tilawah.cc/api/turn-credentials` returns `200`,
+   `Cache-Control: no-store`, JSON `iceServers` array. It is `[]` when
+   `TURN_KEY_ID`/`TURN_KEY_API_TOKEN` are unset and a populated Cloudflare list
+   when configured; `scripts/check-deployed.mjs` currently accepts either, so
+   check the length printed by the script if TURN matters. Cross-origin browser
+   requests are rejected with `403`.
+3. `wss://tracker.tilawah.cc/` and `wss://gun.tilawah.cc/gun` complete
+   WebSocket upgrades.
+4. Play a Fanar and an MP3Quran reciter cold (no peers): expect `206` responses
+   on `/webtorrent/*` and upstream CDN ranges, and seeking mid-surah.
+5. Open the same reciter on two browsers/devices: the stream sheet peer count
+   rises and falls on tab close; Cloudflare TURN serves blocked peers.
+6. Extension: build `apps/extension`, install `.output/chrome-mv3` or
+   `.output/firefox-mv2`, confirm Follow is the default mode and
+   `npm run audit` passes.

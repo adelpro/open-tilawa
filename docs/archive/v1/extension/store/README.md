@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This is the 0.2.x store submission material, kept for history.
+> Current v2 packaging and publishing steps are in [DEPLOY-GUIDE.md](../../../../../apps/extension/store/DEPLOY-GUIDE.md) and [docs/extension.md](../../../../extension.md).
+
 # Tilawah Companion — checklist
 
 Everything that has to be true before a listing is submitted. Tick in order; the

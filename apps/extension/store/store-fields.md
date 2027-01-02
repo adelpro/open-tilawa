@@ -46,7 +46,7 @@ Both stores: Arabic first, then the English twin. The Arabic below was gated thr
 | Authentication information | No | — |
 | Personal communications | No | — |
 | Location | No | — |
-| Web history | **No** | no `tabs`, no `history`, no content scripts |
+| Web history | **No** | no `tabs`, no `history`; Chrome/Edge ship no content scripts, Firefox's one script relays a single message on tilawah.cc and reads no page |
 | User activity | No | no analytics, no clicks, no keystrokes |
 | Website content | **No** | it reads a public JSON API, not the pages the user visits |
 | Sold to third parties | **No** (certify) | — |
@@ -77,7 +77,7 @@ Both stores: Arabic first, then the English twin. The Arabic below was gated thr
 
 ### Reviewer notes
 
-> To test: open the extension options, tick any reciter from the catalogue, press **ابدأ المشاركة**. It fetches verified pieces via the upstream BEP 19 WebSeed listed in the `.torrent` and starts boosting listeners over WebRTC; the tracker at `tracker.tilawah.cc` then counts one more peer. Network calls: the static catalogue and `.torrent` files at `tilawah.cc/p2p-index/`, ephemeral ICE credentials at `tilawah.cc/api/turn-credentials`, the upstream audio CDNs listed inside each `.torrent` `url-list`, and the WebSocket trackers.
+> To test: Follow is the default mode — open tilawah.cc in another tab and play any reciter, or switch to Manual in the extension settings and tick any reciter from the catalogue. It fetches verified pieces via the upstream BEP 19 WebSeed listed in the `.torrent` and starts boosting listeners over WebRTC; the tracker at `tracker.tilawah.cc` then counts one more peer. Network calls: the static catalogue and `.torrent` files at `tilawah.cc/p2p-index/`, ephemeral ICE credentials at `tilawah.cc/api/turn-credentials`, the upstream audio CDNs listed inside each `.torrent` `url-list`, and the WebSocket trackers. Firefox additionally relays the site's `tilawah:play` message through its single `https://tilawah.cc/*` content script.
 
 ---
 

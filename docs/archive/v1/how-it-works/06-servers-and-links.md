@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # One host, or more?
 
 ![One host, or more?](06-servers-and-links.png)
@@ -19,4 +22,4 @@ Three links matter:
 A node updates itself (`docker compose pull`, or Watchtower with `--label-enable`).
 Only the node running here can be updated from the console.
 
-Details: [INFRASTRUCTURE.md](../INFRASTRUCTURE.md) §3, §4, §9.
+Details: [INFRASTRUCTURE.md](../../../operations/infrastructure.md) §3, §4, §9.

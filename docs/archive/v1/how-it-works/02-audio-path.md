@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # How the audio gets to you
 
 ![How the audio gets to you](02-audio-path.png)
@@ -19,4 +22,4 @@ The exception is `/media`: `web` serves it from `seed_downloads` at 1 MB/s as a
 last-resort HTTP fallback, for the case where BitTorrent cannot connect. It serves
 the local node only, not the whole fleet.
 
-Details: [STREAMING.md](../STREAMING.md), [INFRASTRUCTURE.md](../INFRASTRUCTURE.md) §1.
+Details: [STREAMING.md](../STREAMING.md), [INFRASTRUCTURE.md](../../../operations/infrastructure.md) §1.

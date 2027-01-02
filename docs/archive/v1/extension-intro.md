@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../README.md).
+
 # Tilawah Companion — what it is
 
 A browser extension that keeps the Qur'an recitations you choose and shares them

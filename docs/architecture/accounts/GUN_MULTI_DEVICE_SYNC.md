@@ -1,8 +1,8 @@
 # GunDB Multi-Device Sync + Global Counts
 
-![Where your account lives](how-it-works/07-where-accounts-live.png)
+![Where your account lives](07-where-accounts-live.png)
 
-*One relay, two graphs. [The full page](how-it-works/07-where-accounts-live.md).*
+*One relay, two graphs. [The full page](07-where-accounts-live.md).*
 
 > **As built:** the keypair, the pairing ticket and the sync contract are drawn
 > and tabulated in [AUTH_AND_RINGS.md](AUTH_AND_RINGS.md). This document is the
@@ -91,9 +91,9 @@ Treat each field differently based on conflict tolerance. Don't try to force one
 
 ## 4) Handling Global Counts (Views & Favorites)
 
-![One tap, two counters](how-it-works/08-favourites-and-views.png)
+![One tap, two counters](08-favourites-and-views.png)
 
-*What one tap writes, and how often. [The full page](how-it-works/08-favourites-and-views.md).*
+*What one tap writes, and how often. [The full page](08-favourites-and-views.md).*
 
 > **As built:** the dedup state is a per-identity set in `localStorage`
 > (`utils/favorites-local.ts`), not `favMeta` in the user graph. The graph stores

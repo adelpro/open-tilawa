@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../README.md).
+
 # Playback: from a catalogue row to sound
 
 One page, one `<audio>`, one WebTorrent client, one service worker. The reciter

@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # What is actually public (Tilawah v2)
 
 Three public hostnames, zero open router ports.
@@ -12,4 +15,4 @@ Three public hostnames, zero open router ports.
 
 **Retired v1 hostnames:** `console.tilawah.cc`, `staging.tilawah.cc`, `next.tilawah.cc`, `turn.tilawah.cc`, and `turn.quran.us.kg`.
 
-Details: [INFRASTRUCTURE.md](../INFRASTRUCTURE.md).
+Details: [INFRASTRUCTURE.md](../../../operations/infrastructure.md).

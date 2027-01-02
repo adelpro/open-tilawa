@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # Follow-Along Data Sources & Pinned Digests
 
 All Qur'an text, ahkam annotations, printed Mushaf line breaks, and fonts used by Tilawah's follow-along mode (`تتبّع التلاوة`) are pinned by SHA-256 digest and verified offline by `node apps/web/scripts/verify-quran-data.mjs`.

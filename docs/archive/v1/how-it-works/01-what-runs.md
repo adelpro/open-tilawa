@@ -1,3 +1,6 @@
+> **Archived v1 doc.** This describes the retired Tilawah v1 stack; its commands, ports and hostnames are historic.
+> Current documentation starts at [docs/README.md](../../../README.md).
+
 # What runs on the box
 
 ![What runs on the box](01-what-runs.png)
@@ -18,9 +21,9 @@ sits beside it.
 - **gun relay** holds the accounts and the public counters on `:8765`, reached
   through `wss://gun.tilawah.cc/gun`. It is its own container, so
   rebuilding the app never touches the accounts. See
-  [Where your account lives](07-where-accounts-live.md).
+  [Where your account lives](../../../architecture/accounts/07-where-accounts-live.md).
 
 There is no second machine in this picture; a second machine only shows up when you
 add a node (see [One host, or more?](06-servers-and-links.md)).
 
-Exact images, ports and volumes: [INFRASTRUCTURE.md](../INFRASTRUCTURE.md) §1–5, §7.
+Exact images, ports and volumes: [INFRASTRUCTURE.md](../../../operations/infrastructure.md) §1–5, §7.

@@ -36,7 +36,8 @@ no identifier, no analytics, no page or tab access. Nothing is sent to a server 
 
 ## Reviewer notes
 
-> To test: open the extension options, tick any reciter from the catalogue, press
-> **ابدأ المشاركة**. It fetches verified pieces via BEP 19 WebSeeds from the upstream CDN
-> listed in the `.torrent` file and starts boosting listeners over WebRTC;
-> `tracker.tilawah.cc/stats` then counts one more peer.
+> To test: Follow is the default mode — open tilawah.cc in another tab and play any reciter,
+> or switch to Manual on the extension options page and tick any reciter from the catalogue.
+> It fetches verified pieces via BEP 19 WebSeeds from the upstream CDN listed in the
+> `.torrent` file and starts boosting listeners over WebRTC; `tracker.tilawah.cc/stats`
+> then counts one more peer. The Edge MV3 package carries no content script.
