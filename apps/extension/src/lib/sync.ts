@@ -12,7 +12,7 @@
 
 import { diffCatalogue, toReciters, type HeldReciter, type Reciter } from './catalogue';
 
-export const CATALOGUE_URL = 'https://console.tilawah.cc/api/public/reciters?page=1&range=200';
+export const CATALOGUE_URL = 'https://tilawah.cc/p2p-index/catalogue.json';
 
 export type SyncNoticeKind = 'added' | 'replaced' | 'unpublished';
 

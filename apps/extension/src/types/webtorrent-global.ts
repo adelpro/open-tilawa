@@ -28,7 +28,11 @@ export type WebTorrentClientLike = {
   destroy: (cb?: () => void) => void;
 };
 
-export type WebTorrentCtor = new (opts?: { uploadLimit?: number; maxConns?: number }) => WebTorrentClientLike;
+export type WebTorrentCtor = new (opts?: {
+  uploadLimit?: number;
+  maxConns?: number;
+  tracker?: { rtcConfig?: RTCConfiguration };
+}) => WebTorrentClientLike;
 
 declare global {
   // Assigned by `/webtorrent.min.js` in the offscreen document.

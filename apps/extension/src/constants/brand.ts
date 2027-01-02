@@ -11,7 +11,7 @@ export const BRAND = {
   contact: 'contact@tilawah.cc',
   site: 'https://tilawah.cc',
   trackerStats: 'https://tracker.tilawah.cc/stats',
-  catalogue: 'https://console.tilawah.cc/api/public/reciters?page=1&range=200',
+  catalogue: 'https://tilawah.cc/p2p-index/catalogue.json',
   /** Rendered only once a listing exists; empty means "not yet". */
   chromeStore: 'https://chromewebstore.google.com/detail/tilawah-companion/jfbadgomkkhmemefgckcadjfoldojekk',
   /** Live since 2026-11-16. */

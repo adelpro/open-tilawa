@@ -1,10 +1,10 @@
 /**
  * What the catalogue serves, and what changed since last time.
  *
- * The extension asks the same public endpoint the site's prerender asks
- * (`console.tilawah.cc/api/public/reciters`), and it must read it the same way:
- * a row is shown because a human published it, a demo or test row with no
- * magnet is not a reciter, and two rows naming one release are one release.
+ * The extension reads the static v2 P2P catalogue
+ * (`tilawah.cc/p2p-index/catalogue.json`), and it must read it cleanly:
+ * a row is shown because it has a verified BEP 19 `.torrent` and infohash,
+ * and two rows naming one release are one release.
  *
  * `diffCatalogue` is the reason this module exists. The volunteer chose what to
  * hold; the catalogue changes on its own. Nothing here may add a reciter to the
@@ -15,6 +15,7 @@ export type Reciter = {
   /** Catalogue id; the only ordering signal the public API gives ("newest" is highest). */
   id?: number;
   infohash: string;
+  torrentUrl?: string;
   slug: string;
   name: string;
   nameAr: string;
@@ -95,8 +96,9 @@ export function toReciters(rows: unknown): Reciter[] {
     const infohash = text(row.infohash).toLowerCase();
     if (!INFO_HASH.test(infohash)) continue;
 
-    // No magnet means nothing published, whatever the rest of the row says.
-    if (!text(row.magnet)) continue;
+    // A row needs either a magnet URI or a published `.torrent` URL.
+    const torrentUrl = text(row.torrentUrl) || undefined;
+    if (!text(row.magnet) && !torrentUrl) continue;
 
     if (seen.has(infohash)) continue;
     seen.add(infohash);
@@ -111,6 +113,7 @@ export function toReciters(rows: unknown): Reciter[] {
     list.push({
       id: typeof row.id === 'number' && Number.isFinite(row.id) ? row.id : undefined,
       infohash,
+      ...(torrentUrl ? { torrentUrl } : {}),
       slug: text(row.slug),
       name: name || nameAr || infohash.slice(0, 8),
       nameAr,
@@ -164,6 +167,7 @@ export function parseHeld(raw: unknown): HeldReciter[] {
     out.push({
       id: typeof row.id === 'number' && Number.isFinite(row.id) ? row.id : undefined,
       infohash,
+      ...(text(row.torrentUrl) ? { torrentUrl: text(row.torrentUrl) } : {}),
       slug: text(row.slug),
       name: name || nameAr || infohash.slice(0, 8),
       nameAr,

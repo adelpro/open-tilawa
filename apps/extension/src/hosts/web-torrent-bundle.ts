@@ -6,14 +6,16 @@
  * the Node entry, where `FSChunkStore extends fs` — an undefined class, and the
  * engine dies with "Class extends value undefined is not a constructor".
  *
- * So: a dynamic import of the published file, ignoring Vite's resolver, then park
- * the constructor on the global the engine reads. One copy, same bytes the
- * listeners download.
+ * Also installs the BEP 19 HTTP Range CORS preflight sanitizer before the
+ * bundle evaluates so Fanar R2 / S3 WebSeeds accept range requests cleanly.
  */
+
+import { installWebSeedFetchSanitizer } from '@/lib/webseed-sanitizer';
 
 let loading: Promise<void> | null = null;
 
 export function ensureWebTorrent(): Promise<void> {
+  installWebSeedFetchSanitizer();
   if (globalThis.WebTorrent) return Promise.resolve();
   if (loading) return loading;
 

@@ -38,9 +38,10 @@ export const DEFAULTS: Settings = {
   pauseOnMetered: true,
   schedule: null,
   paused: false,
-  // Mixed is the product's shape: what you listen to is what this device helps
-  // serve, under a cap you keep. Manual is one radio card away.
-  mode: 'mixed',
+  // Follow is the default: what you listen to on tilawah.cc is what this device
+  // helps boost, rotating the oldest under the cap. Manual and Mixed remain one
+  // radio card away.
+  mode: 'follow',
   followCap: 2,
   // 6 GB is the smallest round budget that still fits any two-reciter pair under
   // the default follow cap (the largest pair in the catalogue is 5.08 GB). A

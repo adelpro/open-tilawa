@@ -11,6 +11,7 @@ import type { HeldReciter } from '@/lib/catalogue';
 import { createEngine, supportsPersistentStore, type Engine } from '@/lib/engine';
 import { readDevice } from '@/lib/device';
 import { isEngineRequest, type EngineReply, type EngineRequest } from '@/lib/messages';
+import { resolveExtensionRtcConfig } from '@/lib/rtc-config';
 import { DEFAULTS, loadHeld, loadSettings, type Settings } from '@/lib/settings';
 import { ensureWebTorrent } from './web-torrent-bundle';
 
@@ -28,10 +29,9 @@ async function ensureEngine(settings?: Settings): Promise<Engine> {
     // An offscreen document has no `chrome.storage` — only `runtime`. So the
     // background (or the options page) hands the engine its settings and held
     // list; reading storage here is the Firefox path, where it is available.
-    creating = loadSettings()
-      .catch(() => DEFAULTS)
-      .then((stored) => {
-        engine = createEngine(settings ?? stored);
+    creating = Promise.all([loadSettings().catch(() => DEFAULTS), resolveExtensionRtcConfig()])
+      .then(([stored, rtcConfig]) => {
+        engine = createEngine(settings ?? stored, { rtcConfig });
         return engine;
       })
       .finally(() => {

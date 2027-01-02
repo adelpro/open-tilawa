@@ -18,8 +18,8 @@ const reciter = (over: Partial<HeldReciter> = {}): HeldReciter => ({
 });
 
 describe('torrentUrl', () => {
-  test('is absolute, lowercased, and points at the published file', () => {
-    expect(torrentUrl('AB'.repeat(20))).toBe(`https://tilawah.cc/torrents/${'ab'.repeat(20)}.torrent`);
+  test('is absolute, lowercased, and points at the published v2 p2p-index file', () => {
+    expect(torrentUrl('AB'.repeat(20))).toBe(`https://tilawah.cc/p2p-index/torrents/${'ab'.repeat(20)}.torrent`);
   });
 });
 

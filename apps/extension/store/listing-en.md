@@ -8,10 +8,7 @@
 Tilawah Companion keeps a copy of the Qur'an recitations you choose on your own computer, and
 shares them with people listening at tilawah.cc.
 
-Tilawa streams every recitation from one server and from other listeners' browsers. A browser can
-only swap pieces with another browser, so listeners are the only peers that can help each other.
-This extension is one of those peers: it holds a recitation you picked, stays connected while your
-browser is open, and hands pieces to anyone listening to the same reciter.
+Tilawah streams every recitation from upstream audio CDNs via BEP 19 HTTP WebSeeds and from other listeners' browsers. This extension acts as an opt-in P2P booster: it caches recitations you pick inside your browser (OPFS), stays connected while your browser is open, and shares verified audio pieces over WebRTC (with short-lived Cloudflare Realtime TURN relay support for mobile/strict-NAT peers) to relieve upstream CDNs and speed up playback.
 
 **What it asks of you, and what it never asks.** Disk space and a share of your upload, both capped
 by you: how many reciters to keep (two by default), the upload rate (1 Mbps by default), and the
@@ -43,10 +40,8 @@ To hold recitations the user selects and seed them to Tilawa listeners over WebR
 | `alarms` | One daily check of the public reciter list, and a wake-up for the seed engine. |
 | `notifications` | Tells the user when the catalogue publishes a new reciter, if they opted in. |
 | `offscreen` (Chrome) | Hosts the WebRTC seed engine in a hidden document so sharing continues after the service worker is evicted. Justification string: "Keeps a WebRTC seed alive for the Tilawa Qur'an corpus while the extension is running." |
-| `host_permissions` `https://console.tilawah.cc/*` | Reads the public reciter list. |
-| `host_permissions` `https://tilawah.cc/*` | Fetches the selected reciter's `.torrent` file and its audio from the site's published web seed. |
+| `host_permissions` `https://tilawah.cc/*` | Reads the static P2P catalogue (`/p2p-index/catalogue.json`), fetches selected `.torrent` files, and requests short-lived TURN credentials (`/api/turn-credentials`). |
 
 Three holding modes, a disk limit you set, and a meter showing what's held.
 
-No content scripts. No `tabs`, no `history`, no `<all_urls>`, no remote code — the WebTorrent bundle
-is shipped inside the extension.
+No remote code — the WebTorrent bundle is shipped inside the extension. No `tabs`, no `history`, no `<all_urls>`. Chrome and Edge MV3 ship zero content scripts; Firefox MV2 includes one minimal `https://tilawah.cc/*`-only message relay so Follow mode works there without `externally_connectable`.

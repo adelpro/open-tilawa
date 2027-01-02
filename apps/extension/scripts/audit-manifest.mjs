@@ -17,7 +17,7 @@ const ALLOWED = {
   firefox: ['alarms', 'notifications', 'storage', 'unlimitedStorage'],
 };
 
-const HOSTS = ['https://console.tilawah.cc/*', 'https://tilawah.cc/*'];
+const HOSTS = ['https://tilawah.cc/*'];
 
 const TARGETS = [
   { name: 'chrome', path: '.output/chrome-mv3/manifest.json' },
@@ -68,8 +68,21 @@ for (const target of TARGETS) {
     failures.push(`${target.name}: host permissions are [${hosts.join(', ')}], expected [${HOSTS.join(', ')}]`);
   }
 
-  if (manifest.content_scripts) {
-    failures.push(`${target.name}: content_scripts present — the extension must never inject into pages`);
+  if (target.name === 'chrome') {
+    if (manifest.content_scripts) {
+      failures.push(`${target.name}: content_scripts present — Chrome/Edge MV3 must never inject into pages`);
+    }
+  } else if (target.name === 'firefox') {
+    const scripts = manifest.content_scripts;
+    if (
+      !Array.isArray(scripts) ||
+      scripts.length !== 1 ||
+      JSON.stringify(scripts[0]?.matches) !== JSON.stringify(['https://tilawah.cc/*'])
+    ) {
+      failures.push(
+        `${target.name}: expected exactly 1 content_script matching ["https://tilawah.cc/*"], got ${JSON.stringify(scripts)}`,
+      );
+    }
   }
 
   for (const key of ['tabs', 'history', 'webRequest', 'cookies', 'scripting']) {

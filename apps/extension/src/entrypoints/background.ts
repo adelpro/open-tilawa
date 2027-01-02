@@ -236,7 +236,7 @@ const catalogueForFollow = async (): Promise<Reciter[]> => {
  * error the page could see: the site's send is fire-and-forget and must stay
  * that way.
  */
-const EXTERNAL_ORIGINS = ['https://tilawah.cc', 'https://staging.tilawah.cc'];
+const EXTERNAL_ORIGINS = ['https://tilawah.cc'];
 
 const handleExternalPlay = async (raw: unknown, sender: { url?: string }): Promise<{ ok: boolean }> => {
   try {
@@ -456,12 +456,18 @@ export default defineBackground({
       return true;
     });
 
-    browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // The host's own channel belongs to the offscreen document; the background
       // relaying it would race the real answer.
       if (isEngineRequest(message)) return false;
 
       const type = (message as { type?: unknown } | null)?.type;
+      if (type === 'tilawah:play') {
+        void serial(() => handleExternalPlay(message, sender as { url?: string }))
+          .then(sendResponse)
+          .catch(() => sendResponse({ ok: false }));
+        return true;
+      }
       if (typeof type !== 'string' || !type.startsWith('state:')) return false;
 
       void serial(() => handleUi(message as UiRequest))

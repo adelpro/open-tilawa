@@ -26,7 +26,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 const EXTENSION = join(process.cwd(), '.output/chrome-mv3');
-const CATALOGUE = 'https://console.tilawah.cc/api/public/reciters?page=1&range=200';
+const CATALOGUE = 'https://tilawah.cc/p2p-index/catalogue.json';
 const TRACKER = 'https://tracker.tilawah.cc/stats';
 const TIMEOUT_MS = Number(process.env.PROBE_TIMEOUT_MS ?? 20 * 60 * 1000);
 

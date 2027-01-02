@@ -32,7 +32,7 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     short_name: 'Tilawah',
     // Manifest versions are integers only; the RC label is for humans and stores.
-    version_name: '0.2.7',
+    version_name: '2.0.0',
     ...(DEV_KEY && browser === 'chrome' ? { key: DEV_KEY } : {}),
     default_locale: 'en',
     permissions: [
@@ -44,14 +44,13 @@ export default defineConfig({
       // has a persistent background page and no offscreen API at all.
       ...(manifestVersion === 3 ? ['offscreen' as const] : []),
     ],
-    host_permissions: ['https://console.tilawah.cc/*', 'https://tilawah.cc/*'],
+    host_permissions: ['https://tilawah.cc/*'],
     // The site may tell the companion which reciter is playing — one message,
     // no page access, no reply that carries anything. This is not a permission:
     // it grants tilawah.cc the right to *send*, and the background accepts
-    // exactly one message shape (`tilawah:play` + a 40-hex infohash). Staging
-    // is listed so the follow flow can be proved before it ships.
+    // exactly one message shape (`tilawah:play` + a 40-hex infohash).
     externally_connectable: {
-      matches: ['https://tilawah.cc/*', 'https://staging.tilawah.cc/*'],
+      matches: ['https://tilawah.cc/*'],
     },
     // The picker is twelve rows tall; a 400px embedded panel is not a place to
     // choose what to keep for years.

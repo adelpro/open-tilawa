@@ -30,8 +30,7 @@ Both stores: Arabic first, then the English twin. The Arabic below was gated thr
 
 | Host | Justification |
 | --- | --- |
-| `https://console.tilawah.cc/*` | Reads the public list of published recitations, once a day, to let the user choose what to keep. No user data is sent. |
-| `https://tilawah.cc/*` | Downloads the `.torrent` file of a recitation the user chose and its audio from the site's published web seed. |
+| `https://tilawah.cc/*` | Reads the static P2P catalogue (`/p2p-index/catalogue.json`), downloads `.torrent` files for chosen reciters, and requests short-lived TURN credentials (`/api/turn-credentials`) for WebRTC peer connectivity. |
 
 ### Remote code
 
@@ -78,7 +77,7 @@ Both stores: Arabic first, then the English twin. The Arabic below was gated thr
 
 ### Reviewer notes
 
-> To test: open the extension options, tick the smallest recitation (`عبدالعزيز سحيم`, 118 MB), press **ابدأ المشاركة**. It downloads from `https://tilawah.cc/media/` and starts seeding; the tracker at `tracker.tilawah.cc` then counts one more peer. Network calls: the catalogue at `console.tilawah.cc`, the torrent and audio at `tilawah.cc`, and the WebSocket trackers listed inside each `.torrent` (Tilawa's own plus three public trackers the site has always shipped).
+> To test: open the extension options, tick any reciter from the catalogue, press **ابدأ المشاركة**. It fetches verified pieces via the upstream BEP 19 WebSeed listed in the `.torrent` and starts boosting listeners over WebRTC; the tracker at `tracker.tilawah.cc` then counts one more peer. Network calls: the static catalogue and `.torrent` files at `tilawah.cc/p2p-index/`, ephemeral ICE credentials at `tilawah.cc/api/turn-credentials`, the upstream audio CDNs listed inside each `.torrent` `url-list`, and the WebSocket trackers.
 
 ---
 
@@ -86,9 +85,10 @@ Both stores: Arabic first, then the English twin. The Arabic below was gated thr
 
 | Host | When | Why |
 | --- | --- | --- |
-| `console.tilawah.cc` | once a day | public recitation list |
-| `tilawah.cc` | only when a chosen recitation needs bytes | `.torrent` file and `/media/` audio |
+| `tilawah.cc` | daily catalogue check, on add, and on engine startup | static `/p2p-index/catalogue.json`, `.torrent` files, and ephemeral `/api/turn-credentials` |
+| upstream CDNs in `.torrent` `url-list` | only when a chosen recitation needs bytes | BEP 19 HTTP Range audio pieces |
 | `wss://tracker.tilawah.cc` | while seeding | announces this browser as a peer |
-| three public `wss://` trackers from the torrent's announce list | while seeding | fallback discovery; they see the same per-session peer id |
+| two public `wss://` trackers from the torrent's announce list | while seeding | fallback discovery; they see the same per-session peer id |
+| Cloudflare Realtime STUN/TURN | when peers negotiate WebRTC | direct NAT traversal or relayed peer delivery when direct UDP is blocked |
 
 No other host is contacted. There is no backend of ours that receives anything.

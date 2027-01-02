@@ -21,11 +21,10 @@ import type { HeldReciter } from './catalogue';
 export const BYTES_PER_MBPS = 125_000;
 
 /**
- * Where the audio actually lives. WebTorrent dials a torrent's own `url-list`
- * (the published `.torrent` carries this), so the engine does not add it again;
- * it is exported for the capability check and for the docs.
+ * Audio arrives from each torrent's embedded BEP 19 `url-list` (Fanar R2 /
+ * MP3Quran CDN) over HTTP Range requests — there is no central `/media/` server.
  */
-export const WEB_SEED = 'https://tilawah.cc/media/';
+export const WEB_SEED = 'https://tilawah.cc/p2p-index/catalogue.json';
 
 /**
  * A copy that disappears when the host closes is worse than no copy: the
@@ -44,7 +43,7 @@ const INFO_HASH = /^[0-9a-f]{40}$/i;
 export type { HeldReciter } from './catalogue';
 
 export function torrentUrl(infohash: string): string {
-  return `https://tilawah.cc/torrents/${infohash.trim().toLowerCase()}.torrent`;
+  return `https://tilawah.cc/p2p-index/torrents/${infohash.trim().toLowerCase()}.torrent`;
 }
 
 /**
@@ -105,7 +104,7 @@ export type Engine = {
  */
 export function createEngine(
   settings: Settings,
-  options: { onState?: (states: HeldState[]) => void } = {},
+  options: { onState?: (states: HeldState[]) => void; rtcConfig?: RTCConfiguration } = {},
 ): Engine {
   let client: WebTorrentClientLike | null = null;
   const torrents = new Map<string, TorrentLike>();
@@ -129,6 +128,7 @@ export function createEngine(
     client = new WebTorrent({
       uploadLimit: uploadMbps * BYTES_PER_MBPS,
       maxConns: 55,
+      ...(options.rtcConfig ? { tracker: { rtcConfig: options.rtcConfig } } : {}),
     });
     return client;
   };

@@ -1,6 +1,6 @@
 # Microsoft Edge Add-ons — fields
 
-Edge takes the **same package as Chrome**. Upload `tilawah-companion-0.2.0-chrome.zip`
+Edge takes the **same package as Chrome**. Upload `tilawah-companion-2.0.0-chrome.zip`
 unchanged; the add-ons store validates it as a Chromium MV3 extension. There is no
 Edge-specific build and no Edge-specific permission.
 
@@ -29,14 +29,14 @@ Edge asks the same two things Chrome does, in different words:
 | `alarms` | one daily check of the public catalogue, plus the badge refresh |
 | `notifications` | tells the user when the catalogue publishes a new reciter |
 | `offscreen` | hosts the WebRTC seed engine so sharing survives the service worker being evicted |
-| `https://console.tilawah.cc/*` | reads the public recitation list; no user data is sent |
-| `https://tilawah.cc/*` | downloads the chosen recitation's `.torrent` and audio |
+| `https://tilawah.cc/*` | reads the static P2P catalogue (`/p2p-index/catalogue.json`), downloads chosen `.torrent` files, and requests ephemeral TURN credentials (`/api/turn-credentials`) |
 
 **Data collection** — *does this extension collect personal data?* **No.** No account,
 no identifier, no analytics, no page or tab access. Nothing is sent to a server of ours.
 
 ## Reviewer notes
 
-> To test: open the extension options, tick the smallest recitation (`عبدالعزيز سحيم`,
-> 118 MB), press **ابدأ المشاركة**. It downloads from `tilawah.cc/media/` and starts
-> seeding over WebRTC; `tracker.tilawah.cc/stats` then counts one more seeder.
+> To test: open the extension options, tick any reciter from the catalogue, press
+> **ابدأ المشاركة**. It fetches verified pieces via BEP 19 WebSeeds from the upstream CDN
+> listed in the `.torrent` file and starts boosting listeners over WebRTC;
+> `tracker.tilawah.cc/stats` then counts one more peer.

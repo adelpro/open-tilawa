@@ -49,11 +49,11 @@ describe('parseSettings', () => {
 });
 
 describe('listening modes', () => {
-  test('a fresh install starts mixed, holding 3 manual picks and 2 followed', () => {
-    expect(parseSettings({}).mode).toBe('mixed');
+  test('a fresh install starts in follow mode, with a follow cap of 2 and manual cap of 3', () => {
+    expect(parseSettings({}).mode).toBe('follow');
     expect(parseSettings({}).followCap).toBe(2);
     expect(parseSettings({}).maxReciters).toBe(3);
-    expect(DEFAULTS.mode).toBe('mixed');
+    expect(DEFAULTS.mode).toBe('follow');
     expect(DEFAULTS.followCap).toBe(2);
     expect(DEFAULTS.maxReciters).toBe(3);
   });
@@ -62,8 +62,8 @@ describe('listening modes', () => {
     expect(parseSettings({ mode: 'mixed' }).mode).toBe('mixed');
     expect(parseSettings({ mode: 'follow' }).mode).toBe('follow');
     expect(parseSettings({ mode: 'manual' }).mode).toBe('manual');
-    expect(parseSettings({ mode: 'auto' }).mode).toBe('mixed');
-    expect(parseSettings({ mode: 42 }).mode).toBe('mixed');
+    expect(parseSettings({ mode: 'auto' }).mode).toBe('follow');
+    expect(parseSettings({ mode: 42 }).mode).toBe('follow');
   });
 
   test('the follow cap accepts 0 (following off) and clamps to 6', () => {
