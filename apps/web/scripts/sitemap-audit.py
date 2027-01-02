@@ -2,7 +2,7 @@
 """Audit the sitemap against the protocol and the rules Search Console enforces.
 
     python3 scripts/sitemap-audit.py
-    SITEMAP_SITE=https://staging.tilawah.cc python3 scripts/sitemap-audit.py
+    SITEMAP_SITE=https://open-tilawa.adelpro.workers.dev python3 scripts/sitemap-audit.py
 
 Why this exists next to `npm run check`: that one proves the sitemap is well formed
 and that its sample answers 200. This one proves the things Search Console rejects

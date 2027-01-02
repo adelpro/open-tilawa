@@ -13,7 +13,7 @@ npm run build    # tsc && vite build -> dist/
 npm run preview  # serve dist/
 ```
 
-`npm run build` emits `dist/sw.js` plus `dist/workbox-*.js`. The WebTorrent
+`npm run build` runs `tsc && vite build`, emitting `dist/sw.js` plus `dist/workbox-*.js`, and then runs `scripts/prerender.mjs` to prerender static routes into `dist/`. The WebTorrent
 bundle is **not** bundled by Vite: `public/webtorrent.min.js` is a vendored copy
 of `webtorrent@3.0.21/dist/webtorrent.min.js`, loaded at runtime by
 `src/components/torrrent.tsx` (`import("/webtorrent.min.js")`).
@@ -52,21 +52,28 @@ message protocol has to match what `client.createServer()` expects in the page.
    `createServer` throws `server already created` on a second call, and
    `file.streamURL` throws `No server created`. Registration lives here rather
    than in `vite-plugin-pwa`'s auto-inject because `createServer` needs the
-   `ServiceWorkerRegistration` object.
+   `ServiceWorkerRegistration` object. In parallel with `whenWorkerReady()`, `resolveRtcConfig()` fetches ephemeral Cloudflare Realtime TURN credentials from `GET /api/turn-credentials` (with STUN fallback on timeout or error).
 2. `src/hooks/use-torrent.ts` — adds the torrent with `{ deselect: true }`, so
    the 114-surah torrent does not download itself in the background. Only the
    torrent is owned by the hook; it is destroyed on unmount/reciter change, the
    client is not.
 3. `src/components/audio-engine.tsx` — `audio.src = file.streamURL` and
    `file.select()` for the current surah, `deselect()` on the previous one. The
-   element never points at a remote file: the only HTTP source is the `/media`
-   web seed added to the torrent itself.
+   element never points at a remote file: the HTTP fallback is the BEP 19 `url-list` CDN web seed embedded in each `.torrent` under `/p2p-index/torrents/` (512 KiB SHA-1-verified pieces fetched via HTTP `206` byte ranges, shared across WebRTC peers over STUN / Cloudflare Realtime TURN).
 
 `file.streamURL` looks like `/webtorrent/<infoHash>/<file path>`. Because the
 worker is the server, the app requires a secure context (HTTPS, or localhost in
 development).
 
-## nginx (production)
+## Cloudflare Worker (production)
+
+Production is deployed from `wrangler.jsonc` as a Cloudflare Worker with Static Assets:
+
+- `assets.directory = "./dist"` serves the built SPA, prerendered pages, and `/p2p-index/` catalogue/torrents.
+- `run_worker_first = ["/api/*"]` routes API requests to `worker/index.ts`.
+- `GET /api/turn-credentials` mints ephemeral Cloudflare Realtime TURN credentials using the `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` runtime secrets (`Cache-Control: no-store`).
+
+## nginx (legacy local container config)
 
 `nginx.conf` has three rules that matter:
 
